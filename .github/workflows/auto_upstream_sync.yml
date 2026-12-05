@@ -75,13 +75,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh label create "upstream-sync" --color "0E8A16" --description "Floorp / Firefox upstream sync" --force
-          gh label create "merge-conflict" --color "D93F0B" --description "Merge conflict blocking automated sync" --force
-          gh label create "accessibility" --color "5319E7" --description "WCAG 2.2 AA/AAA accessibility requirement" --force
-          gh label create "wcag-2.2" --color "1D76DB" --description "WCAG 2.2 compliance gate" --force
-          gh label create "release-blocked" --color "B60205" --description "Release halted by quality or security gate" --force
-          gh label create "security" --color "E11D48" --description "Security scan finding (Gitleaks / Trivy)" --force
-          gh label create "needs-triage" --color "FBCA04" --description "Requires maintainer review" --force
+          gh label create "upstream-sync" --repo "$GITHUB_REPOSITORY" --color "0E8A16" --description "Floorp / Firefox upstream sync" --force
+          gh label create "merge-conflict" --repo "$GITHUB_REPOSITORY" --color "D93F0B" --description "Merge conflict blocking automated sync" --force
+          gh label create "accessibility" --repo "$GITHUB_REPOSITORY" --color "5319E7" --description "WCAG 2.2 AA/AAA accessibility requirement" --force
+          gh label create "wcag-2.2" --repo "$GITHUB_REPOSITORY" --color "1D76DB" --description "WCAG 2.2 compliance gate" --force
+          gh label create "release-blocked" --repo "$GITHUB_REPOSITORY" --color "B60205" --description "Release halted by quality or security gate" --force
+          gh label create "security" --repo "$GITHUB_REPOSITORY" --color "E11D48" --description "Security scan finding (Gitleaks / Trivy)" --force
+          gh label create "needs-triage" --repo "$GITHUB_REPOSITORY" --color "FBCA04" --description "Requires maintainer review" --force
 
       - name: Sync Upstream into Isolated sync/upstream Branch
         id: prepare
@@ -196,31 +196,40 @@ jobs:
             fi
             git push --force origin HEAD:sync/upstream
 
-            EXISTING_PR="$(gh pr list --head sync/upstream --base main --state open --json number --jq '.[0].number' || true)"
+            EXISTING_PR="$(gh pr list --repo "$GITHUB_REPOSITORY" --head sync/upstream --base main --state open --json number --jq '.[0].number' || true)"
             if [[ -n "$EXISTING_PR" ]]; then
               gh pr edit "$EXISTING_PR" \
+                --repo "$GITHUB_REPOSITORY" \
                 --title "[Taslak] Upstream Floorp Senkronizasyon Çakışması (${UPSTREAM_SHA:0:8})" \
                 --body-file _dist/sync-report/conflict-report.md || true
             else
               gh pr create \
+                --repo "$GITHUB_REPOSITORY" \
                 --draft \
                 --base main \
                 --head sync/upstream \
                 --title "[Taslak] Upstream Floorp Senkronizasyon Çakışması (${UPSTREAM_SHA:0:8})" \
                 --body-file _dist/sync-report/conflict-report.md \
-                --label "upstream-sync,merge-conflict,needs-triage" || true
+                --label "upstream-sync" \
+                --label "merge-conflict" \
+                --label "needs-triage" || true
             fi
 
-            EXISTING_ISSUE="$(gh issue list --label "merge-conflict" --state open --json number --jq '.[0].number' || true)"
+            EXISTING_ISSUE="$(gh issue list --repo "$GITHUB_REPOSITORY" --label "merge-conflict" --state open --json number --jq '.[0].number' || true)"
             if [[ -n "$EXISTING_ISSUE" ]]; then
               gh issue edit "$EXISTING_ISSUE" \
+                --repo "$GITHUB_REPOSITORY" \
                 --title "Upstream Senkronizasyon Çakışması: ${CONFLICT_COUNT} dosya (${UPSTREAM_SHA:0:8})" \
                 --body-file _dist/sync-report/conflict-report.md
             else
               gh issue create \
+                --repo "$GITHUB_REPOSITORY" \
                 --title "Upstream Senkronizasyon Çakışması: ${CONFLICT_COUNT} dosya (${UPSTREAM_SHA:0:8})" \
                 --body-file _dist/sync-report/conflict-report.md \
-                --label "upstream-sync,merge-conflict,release-blocked,needs-triage"
+                --label "upstream-sync" \
+                --label "merge-conflict" \
+                --label "release-blocked" \
+                --label "needs-triage"
             fi
 
             echo "candidate_ref=$BASE_SHA" >> "$GITHUB_OUTPUT"
@@ -337,28 +346,36 @@ jobs:
           if [[ "$GATE_EXIT" -ne 0 ]]; then
             echo "::error::WCAG 2.2 / Brand / Localization gate blocked the release!"
             if [[ "$HAS_DELTA" == "true" && "$CANDIDATE_REF" == "sync/upstream" ]]; then
-              EXISTING_PR="$(gh pr list --head sync/upstream --base main --state open --json number --jq '.[0].number' || true)"
+              EXISTING_PR="$(gh pr list --repo "$GITHUB_REPOSITORY" --head sync/upstream --base main --state open --json number --jq '.[0].number' || true)"
               if [[ -n "$EXISTING_PR" ]]; then
-                gh pr edit "$EXISTING_PR" --body-file _dist/quality-gate/report.md || true
+                gh pr edit "$EXISTING_PR" --repo "$GITHUB_REPOSITORY" --body-file _dist/quality-gate/report.md || true
               else
                 gh pr create \
+                  --repo "$GITHUB_REPOSITORY" \
                   --draft \
                   --base main \
                   --head sync/upstream \
                   --title "[Erişilebilirlik/Marka Engeli] Upstream Senkronizasyonu İnceleme Bekliyor" \
                   --body-file _dist/quality-gate/report.md \
-                  --label "upstream-sync,accessibility,wcag-2.2,release-blocked" || true
+                  --label "upstream-sync" \
+                  --label "accessibility" \
+                  --label "wcag-2.2" \
+                  --label "release-blocked" || true
               fi
             fi
 
-            EXISTING_ISSUE="$(gh issue list --label "wcag-2.2" --label "release-blocked" --state open --json number --jq '.[0].number' || true)"
+            EXISTING_ISSUE="$(gh issue list --repo "$GITHUB_REPOSITORY" --label "wcag-2.2" --label "release-blocked" --state open --json number --jq '.[0].number' || true)"
             if [[ -n "$EXISTING_ISSUE" ]]; then
-              gh issue edit "$EXISTING_ISSUE" --body-file _dist/quality-gate/report.md || true
+              gh issue edit "$EXISTING_ISSUE" --repo "$GITHUB_REPOSITORY" --body-file _dist/quality-gate/report.md || true
             else
               gh issue create \
+                --repo "$GITHUB_REPOSITORY" \
                 --title "Yayın Engellendi: WCAG 2.2 / Marka / Çeviri Kalite Kapısı Bulguları" \
                 --body-file _dist/quality-gate/report.md \
-                --label "accessibility,wcag-2.2,upstream-sync,release-blocked" || true
+                --label "accessibility" \
+                --label "wcag-2.2" \
+                --label "upstream-sync" \
+                --label "release-blocked" || true
             fi
             exit 1
           fi
@@ -645,14 +662,16 @@ jobs:
           SBOM_SHA="$(sha256sum "$SBOM" | awk '{print $1}')"
           echo "${SBOM_SHA}  g-browser-sbom.cdx.json" >> "$SUMS"
 
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$INSTALLER" "$SUMS" "$SBOM" --clobber
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" "$INSTALLER" "$SUMS" "$SBOM" --clobber
             gh release edit "$TAG" \
+              --repo "$GITHUB_REPOSITORY" \
               --title "G-Browser ${TAG} (Windows x64)" \
               --notes-file _dist/release-out/release-notes.md \
               --latest
           else
             gh release create "$TAG" \
+              --repo "$GITHUB_REPOSITORY" \
               "$INSTALLER" \
               "$SUMS" \
               "$SBOM" \

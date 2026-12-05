@@ -1,12 +1,12 @@
 ---
 title: "Source Inventory"
 sidebar_label: "Source Inventory"
-floorp_commit: "unknown"
+floorp_commit: "c8b54fda6a6e18c36f55e4df37af3c8aa8ace95d"
 generated: true
 ---
 # Source Inventory
 
-Inventory generated from Floorp commit `unknown`.
+Inventory generated from Floorp commit `c8b54fda6a6e18c36f55e4df37af3c8aa8ace95d`.
 
 ## Source Precedence
 
@@ -52,18 +52,20 @@ Inventory generated from Floorp commit `unknown`.
 
 ## Feature Catalog Sources
 
-- Common chrome features: `browser-features/chrome/common` (36 entries)
+- Common chrome features: `browser-features/chrome/common` (39 entries)
 - Static chrome features: `browser-features/chrome/static` (3 entries)
-- Settings routes: `browser-features/pages-settings/src/App.tsx` (18 routes)
+- Settings routes: `browser-features/pages-settings/src/App.tsx` (20 routes)
 - Window Actors: `browser-features/modules/modules/BrowserGlue.sys.mts` (24 actors)
 - Floorp OS API routes: `browser-features/modules/modules/os-server` (120 routes)
 
 ## CI Sources
 
 - `.github/workflows/assemble-release-bundle.yml` - triggers: `workflow_call`
+- `.github/workflows/auto_upstream_sync.yml` - triggers: `schedule`, `workflow_dispatch`
 - `.github/workflows/build_installers.yml` - triggers: `workflow_call`, `workflow_dispatch`
 - `.github/workflows/collect_firefox_tests.yml` - triggers: `workflow_dispatch`
 - `.github/workflows/colocated_runner_test.yml` - triggers: `pull_request`, `push`, `workflow_dispatch`
+- `.github/workflows/deploy_pages.yml` - triggers: `push`, `workflow_dispatch`
 - `.github/workflows/docs_pipeline.yml` - triggers: `pull_request`, `push`, `schedule`, `workflow_dispatch`
 - `.github/workflows/firefox_runtime_candidate.yml` - triggers: `schedule`, `workflow_dispatch`
 - `.github/workflows/moderation.yml` - triggers: `issue_comment`, `issues`, `pull_request`

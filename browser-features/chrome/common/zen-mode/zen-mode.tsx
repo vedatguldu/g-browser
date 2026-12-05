@@ -506,7 +506,8 @@ export class ZenModeController {
     if (
       this.isOwnedTopPopupOpen() ||
       this.isUrlbarOpen() ||
-      this.isFocusInside("navigator-toolbox")
+      this.isFocusInside("navigator-toolbox") ||
+      this.isFocusInside("urlbar")
     ) {
       this.topHideTimer = this.targetWindow.setTimeout(
         this.tryHideTop,
@@ -630,7 +631,7 @@ export class ZenModeController {
 
     const toolbox = this.document.getElementById("navigator-toolbox");
     if (
-      this.isUrlbarNode(target) ||
+      this.isOrContainsUrlbar(target) ||
       (toolbox && (toolbox === target || toolbox.contains(target)))
     ) {
       this.clearTopTimer();
@@ -666,7 +667,7 @@ export class ZenModeController {
       const toolbox = this.document.getElementById("navigator-toolbox");
       const stillInTop = Boolean(
         relatedTarget && (
-          this.isUrlbarNode(relatedTarget) ||
+          this.isOrContainsUrlbar(relatedTarget) ||
           (toolbox && (toolbox === relatedTarget || toolbox.contains(relatedTarget)))
         ),
       );

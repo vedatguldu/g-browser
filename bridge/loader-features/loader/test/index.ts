@@ -1025,12 +1025,13 @@ export default async function runBrowserTests(): Promise<void> {
     setTimeout(() => clearInterval(keepaliveId), 600_000);
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
-    console.error(`[nora@test] Fatal error: ${msg}`);
+    const stack = e instanceof Error && e.stack ? `\n${e.stack}` : "";
+    console.error(`[nora@test] Fatal error: ${msg}${stack}`);
     publishRunState({
       status: "error",
       results,
       discoveredFiles,
-      error: msg,
+      error: `${msg}${stack}`,
     });
   }
 }

@@ -574,7 +574,9 @@ export async function runAllTests(): Promise<void> {
   await runTests("profileDataManager.test.ts", tests);
 }
 
-Deno.test("profileDataManager - test suite", async () => {
-  await runAllTests();
-});
+if (typeof Deno !== "undefined") {
+  Deno.test("profileDataManager - test suite", async () => {
+    await runAllTests();
+  });
+}
 

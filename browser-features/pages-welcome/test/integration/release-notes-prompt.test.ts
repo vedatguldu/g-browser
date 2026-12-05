@@ -76,7 +76,7 @@ export async function runPageTests() {
           assertEquals(savedChoices().length, 0, "Initial render saved choice");
           assertEquals(
             element("#release-notes-current-setting").textContent,
-            "Current setting: Allow ads to support Floorp",
+            "Current setting: Allow ads to support G-Browser",
             "Confirmed current setting not displayed",
           );
         },

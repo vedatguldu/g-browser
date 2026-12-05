@@ -629,7 +629,10 @@ export class ZenModeController {
     }
 
     const toolbox = this.document.getElementById("navigator-toolbox");
-    if (toolbox && (toolbox === target || toolbox.contains(target))) {
+    if (
+      this.isUrlbarNode(target) ||
+      (toolbox && (toolbox === target || toolbox.contains(target)))
+    ) {
       this.clearTopTimer();
       this.root.setAttribute("zenmode-reveal-top", "");
     }
@@ -661,7 +664,12 @@ export class ZenModeController {
 
     if (this.root.hasAttribute("zenmode-reveal-top")) {
       const toolbox = this.document.getElementById("navigator-toolbox");
-      const stillInTop = relatedTarget && toolbox && (toolbox === relatedTarget || toolbox.contains(relatedTarget));
+      const stillInTop = Boolean(
+        relatedTarget && (
+          this.isUrlbarNode(relatedTarget) ||
+          (toolbox && (toolbox === relatedTarget || toolbox.contains(relatedTarget)))
+        ),
+      );
       if (!stillInTop) {
         this.scheduleTopHide();
       }

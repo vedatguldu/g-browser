@@ -283,7 +283,7 @@ export async function runPageTests() {
     fn: async () => {
       faults.write = MODE;
       try {
-        await button("Start using Floorp");
+        await button("Start using G-Browser");
         await until(
           () => document.querySelector("[role=alert]"),
           "Completion failure missing",
@@ -295,7 +295,7 @@ export async function runPageTests() {
       } finally {
         faults.write = "";
       }
-      await button("Start using Floorp");
+      await button("Start using G-Browser");
       await until(
         () => calls.some((call) => call.method === "close"),
         "Completion did not close",

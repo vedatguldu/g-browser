@@ -128,10 +128,14 @@ export class KeyboardShortcutController {
     if (!code) return;
 
     // Toggle screen reader bypass mode with Ctrl+Alt+P (or Cmd+Alt+P on macOS)
+    // unless a user shortcut is explicitly bound to this exact chord.
     const isBypassToggle =
       (this.platform === "macosx" ? event.metaKey && event.altKey : event.ctrlKey && event.altKey) &&
       !event.shiftKey &&
-      code === "KeyP";
+      code === "KeyP" &&
+      !Object.values(getConfig().shortcuts).some((shortcut) =>
+        this.isShortcutMatch(shortcut, code)
+      );
 
     if (isBypassToggle) {
       this.isBypassMode = !this.isBypassMode;

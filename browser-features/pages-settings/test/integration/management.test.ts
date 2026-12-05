@@ -101,7 +101,7 @@ export async function runManagementTests() {
       assertEquals(panel.userAgent, true, "Panel user agent");
       assert(panel.icon?.startsWith("data:image/"), "Panel icon not saved");
       await route("features/sidebar", "#enable-panel");
-      await click('button[aria-label="Edit Panel"]');
+      await click('button[aria-label^="Edit "]');
       await until(
         () => document.querySelector("#panel-width"),
         "Panel edit reload",
@@ -149,11 +149,11 @@ export async function runManagementTests() {
     fn: async () => {
       await route("features/sidebar", "#enable-panel");
       const count = panels().length;
-      await click('button[aria-label="Delete"]');
+      await click('button[aria-label^="Delete "]');
       assertEquals(panels().length, count, "Deleted before confirmation");
       await button("Cancel");
       assertEquals(panels().length, count, "Cancelled deletion changed data");
-      await click('button[aria-label="Delete"]');
+      await click('button[aria-label^="Delete "]');
       await button("Delete");
       await until(() => panels().length === count - 1, "Panel not deleted");
     },
@@ -278,7 +278,7 @@ export async function runManagementTests() {
       await pause();
       management.fail = "os";
       try {
-        await button("Enable Floorp OS");
+        await button("Enable G-Browser OS");
         assert(!management.osEnabled, "Failed enable changed OS state");
         await until(
           () => document.body.textContent!.includes("Injected enable failure"),
@@ -287,11 +287,11 @@ export async function runManagementTests() {
       } finally {
         management.fail = "";
       }
-      await button("Enable Floorp OS");
+      await button("Enable G-Browser OS");
       await until(() => management.osEnabled, "OS not enabled");
       await route("features/floorp-os", "main button");
       await pause();
-      await button("Disable Floorp OS");
+      await button("Disable G-Browser OS");
       await until(() => !management.osEnabled, "OS not disabled");
     },
   });

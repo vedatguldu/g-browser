@@ -225,7 +225,7 @@ export async function runAdvancedTests() {
         document.body.textContent!.includes("*.example.test"),
         "Pattern not reloaded",
       );
-      await click('button[aria-label="Remove"]');
+      await click('button[aria-label^="Remove:"]');
       assertEquals(
         (json(key).patterns as string[]).length,
         0,
@@ -254,24 +254,24 @@ export async function runAdvancedTests() {
     },
   });
   for (
-    const [label, path] of [
-      ["Enable rocker gestures", "rockerGesturesEnabled"],
-      ["Show gesture trail", "showTrail"],
-      ["Show gesture label", "showLabel"],
+    const [selector, path] of [
+      ["#mouse-gesture-rocker-enabled", "rockerGesturesEnabled"],
+      ["#mouse-gesture-show-trail", "showTrail"],
+      ["#mouse-gesture-show-label", "showLabel"],
     ]
   ) {
     tests.push({
       name: `Gesture ${path} saves and reloads`,
       fn: async () => {
         await gesture();
-        await toggle(`input[aria-label="${label}"]`, GESTURE, path);
+        await toggle(selector, GESTURE, path);
         await gesture();
         assertEquals(
-          element<HTMLInputElement>(`input[aria-label="${label}"]`).checked,
+          element<HTMLInputElement>(selector).checked,
           valueAt(GESTURE, path),
           "Gesture reload",
         );
-        await toggle(`input[aria-label="${label}"]`, GESTURE, path);
+        await toggle(selector, GESTURE, path);
       },
     });
   }
@@ -423,7 +423,12 @@ export async function runAdvancedTests() {
         "Gesture not saved",
       );
       await gesture();
-      assert(document.body.textContent!.includes("↖↘"), "Gesture not reloaded");
+      const reloadedSymbols = [
+        ...document.querySelectorAll(
+          'tbody tr:last-child td:nth-child(2) span[aria-hidden="true"]',
+        ),
+      ].map((el) => el.textContent).join("");
+      assert(reloadedSymbols.includes("↖↘"), "Gesture not reloaded");
       await click('tbody tr:last-child button[title="Edit"]');
       await button("↑");
       await button("Save");
@@ -574,15 +579,16 @@ export async function runAdvancedTests() {
   tests.push({
     name: "Account sync and profile manager links call browser actions",
     fn: async () => {
-      await route("features/accounts", "main a");
+      await route("features/accounts", "main a, main button");
       for (
         const [text, target] of [[
           "Manage Firefox Feature Sync",
           "about:preferences#sync",
         ], ["Open Profile Manager", "about:profiles"]]
       ) {
-        const link = [...document.querySelectorAll<HTMLAnchorElement>("main a")]
-          .find((link) => link.textContent?.trim() === text);
+        const link = [
+          ...document.querySelectorAll<HTMLElement>("main a, main button"),
+        ].find((el) => el.textContent?.trim() === text);
         assert(link, `Missing ${text}`);
         link.click();
         await pause();
@@ -593,10 +599,9 @@ export async function runAdvancedTests() {
           `${target} not opened`,
         );
       }
-      const folder = [...document.querySelectorAll<HTMLAnchorElement>("main a")]
-        .find((link) =>
-          link.textContent?.trim() === "Open Profile Save Location"
-        );
+      const folder = [
+        ...document.querySelectorAll<HTMLElement>("main a, main button"),
+      ].find((el) => el.textContent?.trim() === "Open Profile Save Location");
       assert(folder, "Profile folder link missing");
       folder.click();
       await pause();

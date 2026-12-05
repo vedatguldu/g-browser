@@ -407,12 +407,7 @@ export const PanelList: React.FC = () => {
             </div>
           )
           : (
-            <div
-              className="w-full"
-              onKeyDown={(e) => {
-                // KeyboardSensor configured in sensors handles accessible keyboard reordering
-              }}
-            >
+            <div className="w-full">
               <DndContext
                 sensors={sensors}
                 collisionDetection={closestCenter}

@@ -70,7 +70,10 @@ export function ContextMenu(props: {
           let confirmed = true;
           const msg = texts().deleteConfirm;
           if (typeof Services !== "undefined" && Services.prompt?.confirm) {
-            confirmed = Services.prompt.confirm(null, texts().delete, msg);
+            const parentWin =
+              Services.wm?.getMostRecentWindow?.("navigator:browser") ??
+              (null as unknown as mozIDOMWindowProxy);
+            confirmed = Services.prompt.confirm(parentWin, texts().delete, msg);
           } else if (typeof globalThis.confirm === "function") {
             confirmed = globalThis.confirm(msg);
           }

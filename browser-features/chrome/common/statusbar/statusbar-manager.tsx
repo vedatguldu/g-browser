@@ -9,12 +9,13 @@ import type {} from "solid-styled-jsx";
 type StatusBarGlobals = typeof globalThis & {
   FirefoxViewHandler?: {
     openToolbarMouseEvent?: (event: MouseEvent) => void;
+    openTab?: () => void;
   };
   gTabsPanel?: {
-    showAllTabsPanel?: (event: MouseEvent, anchorId: string) => void;
+    showAllTabsPanel?: (event: Event, anchorId: string) => void;
   };
   DownloadsIndicatorView?: {
-    onCommand?: (event: MouseEvent) => void;
+    onCommand?: (event: Event) => void;
   };
   PanelUI?: {
     showSubView?: (viewId: string, anchor: Element) => void;

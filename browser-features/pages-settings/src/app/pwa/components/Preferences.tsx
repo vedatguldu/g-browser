@@ -46,7 +46,7 @@ export function Preferences() {
             >
               {t("progressiveWebApp.learnMore")}
               <span id="pwa-help-newtab" className="sr-only">
-                {" "}({t("common.opensInNewWindow", { defaultValue: "opens in a new tab" })})
+                {` (${t("common.opensInNewWindow", { defaultValue: "opens in a new tab" })})`}
               </span>
               <ExternalLink className="size-4" aria-hidden="true" />
             </a>

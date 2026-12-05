@@ -19,33 +19,27 @@ import { rpc } from "@/lib/rpc/rpc.ts";
 export function AdShieldSettings() {
   const { t } = useTranslation();
   const [adshieldEnabled, setAdshieldEnabled] = useState(true);
-  const [trackingProtection, setTrackingProtection] = useState(true);
   const [totalCookieProtection, setTotalCookieProtection] = useState(true);
   const [queryStripping, setQueryStripping] = useState(true);
   const [cryptomining, setCryptomining] = useState(true);
   const [fingerprinting, setFingerprinting] = useState(true);
-  const [socialTracking, setSocialTracking] = useState(true);
 
   useEffect(() => {
     let mounted = true;
     (async () => {
       try {
         const as = await rpc.getBoolPref("floorp.adshield.enabled");
-        const tp = await rpc.getBoolPref("privacy.trackingprotection.enabled");
         const cb = await rpc.getIntPref("network.cookie.cookieBehavior");
         const qs = await rpc.getBoolPref("privacy.query_stripping.enabled");
         const cm = await rpc.getBoolPref("privacy.trackingprotection.cryptomining.enabled");
         const fp = await rpc.getBoolPref("privacy.trackingprotection.fingerprinting.enabled");
-        const st = await rpc.getBoolPref("privacy.trackingprotection.socialtracking.enabled");
 
         if (mounted) {
           setAdshieldEnabled(as);
-          setTrackingProtection(tp);
           setTotalCookieProtection(cb === 5);
           setQueryStripping(qs);
           setCryptomining(cm);
           setFingerprinting(fp);
-          setSocialTracking(st);
         }
       } catch (e) {
         console.error("[AdShieldSettings] Error loading prefs:", e);
@@ -59,11 +53,6 @@ export function AdShieldSettings() {
   const handleToggleAdshield = async (checked: boolean) => {
     setAdshieldEnabled(checked);
     await rpc.setBoolPref("floorp.adshield.enabled", checked);
-  };
-
-  const handleToggleTracking = async (checked: boolean) => {
-    setTrackingProtection(checked);
-    await rpc.setBoolPref("privacy.trackingprotection.enabled", checked);
   };
 
   const handleToggleCookieProtection = async (checked: boolean) => {
@@ -84,11 +73,6 @@ export function AdShieldSettings() {
   const handleToggleFingerprinting = async (checked: boolean) => {
     setFingerprinting(checked);
     await rpc.setBoolPref("privacy.trackingprotection.fingerprinting.enabled", checked);
-  };
-
-  const handleToggleSocialTracking = async (checked: boolean) => {
-    setSocialTracking(checked);
-    await rpc.setBoolPref("privacy.trackingprotection.socialtracking.enabled", checked);
   };
 
   return (

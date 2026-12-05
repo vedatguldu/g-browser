@@ -891,6 +891,7 @@ export class ExperimentsClient {
   disableExperiment(experimentId: string): {
     success: boolean;
     error?: string;
+    message?: string;
   } {
     try {
       const experiment = this.getExperimentById(experimentId);
@@ -916,7 +917,9 @@ export class ExperimentsClient {
    * @param experimentId The experiment ID to re-enable
    * @returns Object with success status and optional error message
    */
-  enableExperiment(experimentId: string): { success: boolean; error?: string } {
+  enableExperiment(
+    experimentId: string,
+  ): { success: boolean; error?: string; message?: string } {
     try {
       // A disabled assignment can predate a policy change. Recalculate only
       // the requested experiment before publishing its enabled state.
@@ -1027,6 +1030,7 @@ export class ExperimentsClient {
   forceEnrollExperiment(experimentId: string): {
     success: boolean;
     error?: string;
+    message?: string;
   } {
     try {
       const experiment = this.getExperimentById(experimentId);
@@ -1070,6 +1074,7 @@ export class ExperimentsClient {
   removeForceEnrollment(experimentId: string): {
     success: boolean;
     error?: string;
+    message?: string;
   } {
     try {
       // Remove from force-enrolled list

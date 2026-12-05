@@ -114,7 +114,9 @@ export default class MediaDownloader extends NoraComponentBase {
         flags: number,
       ) => {
         if (!webProgress?.isTopLevel) return;
-        if (flags & Ci.nsIWebProgressListener.LOCATION_CHANGE_SAME_DOCUMENT) return;
+        const sameDocumentFlag =
+          Ci.nsIWebProgressListener.LOCATION_CHANGE_SAME_DOCUMENT ?? 1;
+        if (flags & sameDocumentFlag) return;
         if (browser?.browserId) clearMediaForTab(browser.browserId);
         scanCurrentTabMedia();
       },

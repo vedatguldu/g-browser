@@ -91,7 +91,7 @@ export class ExternalBrowserTabContextMenu {
   private updateLabels(): void {
     const menuElem = document?.getElementById(MENU_ID);
     if (menuElem) {
-      menuElem.setAttribute("label", t("externalBrowser.menu.openTabIn"));
+      menuElem.setAttribute("label", i18next.t("externalBrowser.menu.openTabIn"));
     }
   }
 
@@ -99,7 +99,7 @@ export class ExternalBrowserTabContextMenu {
     return (
       <xul:menu
         id={MENU_ID}
-        label={t("externalBrowser.menu.openTabIn")}
+        label={i18next.t("externalBrowser.menu.openTabIn")}
         data-floorp-context-menu-key="floorp.external-browser.open-tab"
       >
         <xul:menupopup
@@ -131,7 +131,7 @@ export class ExternalBrowserTabContextMenu {
 
     if (!url || url === "about:blank" || url === "about:newtab") {
       const emptyItem = this.createMenuItem(
-        t("externalBrowser.menu.noValidUrl"),
+        i18next.t("externalBrowser.menu.noValidUrl"),
         true,
       );
       if (emptyItem) {
@@ -142,7 +142,7 @@ export class ExternalBrowserTabContextMenu {
 
     if (this.cachedBrowsers.length === 0) {
       const emptyItem = this.createMenuItem(
-        t("externalBrowser.menu.noBrowsers"),
+        i18next.t("externalBrowser.menu.noBrowsers"),
         true,
       );
       if (emptyItem) {
@@ -153,7 +153,7 @@ export class ExternalBrowserTabContextMenu {
 
     // Add "Open in default browser" option
     const defaultItem = this.createMenuItem(
-      t("externalBrowser.menu.defaultBrowser"),
+      i18next.t("externalBrowser.menu.defaultBrowser"),
       false,
       () => this.openInBrowser(url),
       "floorp.external-browser.tab.default",
@@ -230,14 +230,14 @@ export class ExternalBrowserTabContextMenu {
           "[ExternalBrowserTabContextMenu] Failed to open URL:",
           result.error,
         );
-        announceA11y(t("externalBrowser.menu.launchFailed"));
+        announceA11y(i18next.t("externalBrowser.menu.launchFailed"));
       }
     } catch (error) {
       console.error(
         "[ExternalBrowserTabContextMenu] Error opening URL status message:",
         error,
       );
-      announceA11y(t("externalBrowser.menu.launchFailed"));
+      announceA11y(i18next.t("externalBrowser.menu.launchFailed"));
     }
   }
 }

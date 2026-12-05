@@ -159,7 +159,7 @@ export class FirefoxSidebarOverlayController {
         trigger.click();
       }
     });
-    this.listen(trigger, "click", (event) => {
+    this.listen(trigger, "click", (_event) => {
       if (
         !this.settings.hover ||
         document.documentElement.hasAttribute("inDOMFullscreen")

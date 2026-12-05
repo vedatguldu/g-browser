@@ -179,7 +179,6 @@ export class DOMWriteOperations {
       const InputEv = rawWin.InputEvent ?? null;
       const EventCtor = rawWin.Event ?? globalThis.Event;
       const KeyboardEv = rawWin.KeyboardEvent ?? globalThis.KeyboardEvent;
-      const FocusEv = rawWin.FocusEvent ?? globalThis.FocusEvent;
 
       const cloneOpts = (opts: object) =>
         this.deps.eventDispatcher.cloneIntoPageContext(opts);

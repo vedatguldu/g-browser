@@ -99,7 +99,7 @@ export default function Page() {
               <Icon size={24} aria-hidden="true" />
               <span>{t(`settingsHome.resources.${key}`)}</span>
               <span className="sr-only">
-                {" "}({t("common.opensInNewWindow", { defaultValue: "opens in a new tab" })})
+                {` (${t("common.opensInNewWindow", { defaultValue: "opens in a new tab" })})`}
               </span>
               <ExternalLink size={18} aria-hidden="true" />
             </a>

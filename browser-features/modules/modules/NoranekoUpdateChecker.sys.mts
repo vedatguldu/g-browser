@@ -182,7 +182,7 @@ export async function fetchRemoteUpdateInfo(): Promise<RemoteUpdateInfo | null> 
 /**
  * Parse update.xml content to extract version info.
  */
-function parseUpdateXml(xmlText: string): RemoteUpdateInfo | null {
+export function parseUpdateXml(xmlText: string): RemoteUpdateInfo | null {
   try {
     const parser = new DOMParser();
     const doc = parser.parseFromString(xmlText, "application/xml");

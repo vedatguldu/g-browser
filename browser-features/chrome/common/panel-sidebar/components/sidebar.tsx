@@ -117,7 +117,7 @@ export class PanelSidebarElem {
       }
     };
 
-    window?.addEventListener("keydown", handlePanelKeyboardEscape, true);
+    globalThis.addEventListener("keydown", handlePanelKeyboardEscape, true);
 
     const execEnabledEffect = () => {
       createEffect(

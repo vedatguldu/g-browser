@@ -34,7 +34,7 @@ export function Modal(
       }}
       closeOnEscape={closeOnEscape}
       closeOnInteractOutside={false}
-      trapFocus={true}
+      trapFocus
       finalFocusEl={() => openerRef.current}
     >
       <Portal>

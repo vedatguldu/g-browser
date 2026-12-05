@@ -20,9 +20,9 @@ export default class BrandEnforcer extends NoraComponentBase {
           root.setAttribute("titlepreface", "");
         }
 
-        let currentTitle = doc.title;
+        const currentTitle = doc.title;
         if (currentTitle && (currentTitle.includes("Ablaze") || currentTitle.includes("Floorp"))) {
-          let cleanTitle = currentTitle
+          const cleanTitle = currentTitle
             .replace(/\s*[—\-]\s*Ablaze\s+Floorp/gi, " — G-Browser")
             .replace(/\s*[—\-]\s*Floorp/gi, " — G-Browser")
             .replace(/Ablaze\s+Floorp/gi, "G-Browser")

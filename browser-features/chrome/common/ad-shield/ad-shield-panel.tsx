@@ -98,6 +98,7 @@ export function AdShieldPanel() {
         </xul:vbox>
 
         <button
+          type="button"
           class="adshield-toggle-btn"
           tabindex="0"
           role="button"

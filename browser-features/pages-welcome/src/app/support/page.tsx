@@ -61,7 +61,7 @@ export default function SupportPage() {
         >
           {t("releaseNotes.learnMore")}
           <span className="sr-only">
-            {" "}({t("finishPage.opensInNewWindow", { defaultValue: "opens in a new tab" })})
+            {` (${t("finishPage.opensInNewWindow", { defaultValue: "opens in a new tab" })})`}
           </span>
         </a>
       </SetupInfo>

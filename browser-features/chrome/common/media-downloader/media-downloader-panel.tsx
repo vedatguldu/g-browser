@@ -117,6 +117,7 @@ export function MediaDownloaderPanel() {
             </xul:label>
           </div>
           <button
+            type="button"
             class="media-panel-manager-btn"
             tabindex="0"
             role="button"
@@ -163,6 +164,7 @@ export function MediaDownloaderPanel() {
                   </div>
                   <div class="media-item-actions">
                     <button
+                      type="button"
                       class="media-btn-action"
                       tabindex="0"
                       role="button"
@@ -174,6 +176,7 @@ export function MediaDownloaderPanel() {
                       Aç
                     </button>
                     <button
+                      type="button"
                       class="media-btn-action"
                       tabindex="0"
                       role="button"
@@ -185,6 +188,7 @@ export function MediaDownloaderPanel() {
                       Kopyala
                     </button>
                     <button
+                      type="button"
                       class="media-btn-download"
                       tabindex="0"
                       role="button"

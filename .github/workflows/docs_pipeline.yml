@@ -4,6 +4,12 @@ name: "(CI) Docs LLM Pipeline"
 
 on:
   workflow_dispatch:
+    inputs:
+      require_llm:
+        description: "Fail if LLM API credentials are not configured"
+        required: false
+        type: boolean
+        default: false
   schedule:
     # Weekly Monday 00:00 JST. GitHub schedules run on the default branch.
     - cron: "0 15 * * 0"
@@ -68,7 +74,6 @@ permissions:
 
 jobs:
   verify:
-    if: github.event_name != 'workflow_dispatch' && github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -129,6 +134,7 @@ jobs:
       - run: deno install
 
       - name: Validate LLM config
+        id: llm-config
         shell: bash
         env:
           CONFIGURED_DOCS_LLM_BASE_URL: ${{ vars.DOCS_LLM_BASE_URL }}
@@ -139,6 +145,7 @@ jobs:
           CONFIGURED_DOCS_AUDIT_LLM_TEMPERATURE: ${{ vars.DOCS_AUDIT_LLM_TEMPERATURE }}
           DOCS_LLM_API_KEY: ${{ secrets.DOCS_LLM_API_KEY }}
           DOCS_AUDIT_LLM_API_KEY: ${{ secrets.DOCS_AUDIT_LLM_API_KEY }}
+          REQUIRE_LLM: ${{ inputs.require_llm || false }}
         run: |
           set -euo pipefail
           base_url="${CONFIGURED_DOCS_LLM_BASE_URL:-https://ollama.com/v1}"
@@ -148,13 +155,24 @@ jobs:
           audit_model="${CONFIGURED_DOCS_AUDIT_LLM_MODEL:-glm-5.2}"
           audit_temperature="${CONFIGURED_DOCS_AUDIT_LLM_TEMPERATURE:-0}"
           if [[ "${base_url}" == https://ollama.com* ]] && [ -z "${DOCS_LLM_API_KEY}" ]; then
-            echo "DOCS_LLM_API_KEY is required when using Ollama Cloud."
-            exit 1
+            if [ "${REQUIRE_LLM}" = "true" ]; then
+              echo "DOCS_LLM_API_KEY is required when using Ollama Cloud."
+              exit 1
+            fi
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping LLM docs generation: DOCS_LLM_API_KEY secret is not configured (verify job validated inventory and unit tests)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
           if [[ "${audit_base_url}" == https://ollama.com* ]] && [ -z "${DOCS_AUDIT_LLM_API_KEY}${DOCS_LLM_API_KEY}" ]; then
-            echo "DOCS_LLM_API_KEY or DOCS_AUDIT_LLM_API_KEY is required when auditing with Ollama Cloud."
-            exit 1
+            if [ "${REQUIRE_LLM}" = "true" ]; then
+              echo "DOCS_LLM_API_KEY or DOCS_AUDIT_LLM_API_KEY is required when auditing with Ollama Cloud."
+              exit 1
+            fi
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping LLM docs audit: DOCS_LLM_API_KEY / DOCS_AUDIT_LLM_API_KEY secret is not configured." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
           echo "::add-mask::${base_url}"
           echo "::add-mask::${audit_base_url}"
           mkdir -p _dist/docs-pipeline
@@ -168,9 +186,11 @@ jobs:
           } > _dist/docs-pipeline/llm.env
 
       - name: Collect docs inventory
+        if: steps.llm-config.outputs.enabled == 'true'
         run: deno task docs-pipeline:collect --out _dist/docs-pipeline/inventory.json
 
       - name: Generate docs with OpenAI-compatible LLM
+        if: steps.llm-config.outputs.enabled == 'true'
         env:
           DOCS_LLM_API_KEY: ${{ secrets.DOCS_LLM_API_KEY }}
           DOCS_LLM_RESPONSE_FORMAT: ${{ vars.DOCS_LLM_RESPONSE_FORMAT }}
@@ -182,6 +202,7 @@ jobs:
             --out docs
 
       - name: Ensure generation only changed generated docs
+        if: steps.llm-config.outputs.enabled == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -195,12 +216,14 @@ jobs:
           fi
 
       - name: Verify generated MDX
+        if: steps.llm-config.outputs.enabled == 'true'
         run: |
           deno task docs-pipeline:verify \
             --inventory _dist/docs-pipeline/inventory.json \
             --docs-dir docs
 
       - name: Audit generated docs with OpenAI-compatible LLM
+        if: steps.llm-config.outputs.enabled == 'true'
         env:
           DOCS_LLM_API_KEY: ${{ secrets.DOCS_LLM_API_KEY }}
           DOCS_LLM_RESPONSE_FORMAT: ${{ vars.DOCS_LLM_RESPONSE_FORMAT }}
@@ -218,6 +241,7 @@ jobs:
             --out _dist/docs-pipeline/llm/audit.json
 
       - name: Upload generated docs artifact
+        if: steps.llm-config.outputs.enabled == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: docs-pipeline-generated

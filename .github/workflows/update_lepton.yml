@@ -5,6 +5,9 @@ on:
     - cron: "0 0 * * *"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   update-lepton:
     runs-on: ubuntu-latest
@@ -12,34 +15,46 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Update Lepton Photon
         run: |
-          curl -s https://github.com/black7375/Firefox-UI-Fix/releases/latest/download/Lepton-Photon-Style.zip -L -o Lepton-Photon-Style.zip
-          mkdir ~/Lepton-Photon-Style
-          unzip -o Lepton-Photon-Style.zip -d ~/Lepton-Photon-Style
-          cp -r ~/Lepton-Photon-Style/user.js ./browser-features/skin/lepton/userjs/photon.js
+          set -euo pipefail
+          work="$RUNNER_TEMP/lepton-photon"
+          mkdir -p "$work"
+          curl -fsSL https://github.com/black7375/Firefox-UI-Fix/releases/latest/download/Lepton-Photon-Style.zip -o "$work/Lepton-Photon-Style.zip"
+          unzip -qo "$work/Lepton-Photon-Style.zip" -d "$work/extracted"
+          cp "$work/extracted/user.js" ./browser-features/skin/lepton/userjs/photon.js
 
       - name: Update Lepton Proton
         run: |
-          curl -s https://github.com/black7375/Firefox-UI-Fix/releases/latest/download/Lepton-Proton-Style.zip  -L -o Lepton-Proton-Style.zip
-          mkdir ~/Lepton-Proton-Style
-          unzip -o Lepton-Proton-Style.zip -d ~/Lepton-Proton-Style
-          cp -r ~/Lepton-Proton-Style/user.js ./browser-features/skin/lepton/userjs/protonfix.js
+          set -euo pipefail
+          work="$RUNNER_TEMP/lepton-proton"
+          mkdir -p "$work"
+          curl -fsSL https://github.com/black7375/Firefox-UI-Fix/releases/latest/download/Lepton-Proton-Style.zip -o "$work/Lepton-Proton-Style.zip"
+          unzip -qo "$work/Lepton-Proton-Style.zip" -d "$work/extracted"
+          cp "$work/extracted/user.js" ./browser-features/skin/lepton/userjs/protonfix.js
 
       - name: Update Lepton Original
         run: |
-          curl -s https://github.com/black7375/Firefox-UI-Fix/releases/latest/download/Lepton.zip -L -o Lepton.zip
-          mkdir ~/Lepton
-          unzip -o Lepton.zip -d ~/Lepton
-          cp -r ~/Lepton/chrome/css/* ./browser-features/skin/lepton/css/
-          cp -r ~/Lepton/chrome/icons/* ./browser-features/skin/lepton/icons/
-          cp -r ~/Lepton/user.js ./browser-features/skin/lepton/userjs/lepton.js
+          set -euo pipefail
+          work="$RUNNER_TEMP/lepton-original"
+          mkdir -p "$work"
+          curl -fsSL https://github.com/black7375/Firefox-UI-Fix/releases/latest/download/Lepton.zip -o "$work/Lepton.zip"
+          unzip -qo "$work/Lepton.zip" -d "$work/extracted"
+          cp -r "$work/extracted/chrome/css/"* ./browser-features/skin/lepton/css/
+          cp -r "$work/extracted/chrome/icons/"* ./browser-features/skin/lepton/icons/
+          cp "$work/extracted/user.js" ./browser-features/skin/lepton/userjs/lepton.js
 
-      - name: commit changes
+      - name: Commit and push changes
         run: |
+          set -euo pipefail
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git config --global user.name "github-actions[bot]"
-          git add .
-          git commit -m "🧰 (u) Update Lepton Themes" || echo "no change to commit"
-          git push
+          git add browser-features/skin/lepton/
+          if ! git diff --cached --quiet; then
+            git commit -m "🧰 (u) Update Lepton Themes"
+            git push origin HEAD:main
+          else
+            echo "No Lepton theme changes to commit."
+          fi

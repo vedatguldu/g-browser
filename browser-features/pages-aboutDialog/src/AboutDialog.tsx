@@ -96,7 +96,7 @@ function updateLabel(
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function AboutDialog() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
 
   const [distroAbout, setDistroAbout] = useState("");
   const [distroId, setDistroId] = useState("");

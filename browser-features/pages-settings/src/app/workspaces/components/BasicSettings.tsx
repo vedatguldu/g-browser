@@ -115,7 +115,7 @@ export function BasicSettings() {
             {t("workspaceRefresh.help")}
             <ExternalLink size={16} aria-hidden="true" />
             <span id="workspace-help-newtab" className="sr-only">
-              {" "}({t("common.opensInNewWindow", { defaultValue: "opens in a new tab" })})
+              {` (${t("common.opensInNewWindow", { defaultValue: "opens in a new tab" })})`}
             </span>
           </a>
         </CardHeader>

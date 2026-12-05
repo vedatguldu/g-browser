@@ -5,10 +5,8 @@
  */
 
 import {
-  effectiveReleaseNotesMode,
   releaseNotesAudience,
   RELEASE_NOTES_PREFS,
-  shouldShowReleaseNotesChoice,
 } from "../common/release-notes.ts";
 
 // Keep the existing browser UI during the Firefox 157 transition. Locking the
@@ -25,14 +23,6 @@ for (
 
 const { AppConstants } = ChromeUtils.importESModule(
   "resource://gre/modules/AppConstants.sys.mjs",
-);
-
-const { NoranekoConstants } = ChromeUtils.importESModule(
-  "resource://noraneko/modules/NoranekoConstants.sys.mjs",
-);
-
-const { setTimeout } = ChromeUtils.importESModule(
-  "resource://gre/modules/Timer.sys.mjs",
 );
 
 function installFloorpIPProtectionUIEarly(): boolean {
@@ -81,7 +71,6 @@ function getComponentRegistrar(): nsIComponentRegistrar | null {
 }
 
 const executedFunctions = new Set<string>();
-const RELEASE_NOTES_URL = "https://vedatguldu.github.io/g-browser/release-notes.html";
 
 export function executeOnce(id: string, callback: () => void): boolean {
   if (executedFunctions.has(id)) {
@@ -146,107 +135,6 @@ export function onFinalUIStartup(): void {
   ChromeUtils.importESModule(
     "resource://noraneko/modules/i18n/I18n-Utils.sys.mjs",
   );
-}
-
-async function openReleaseNotesInRecentWindow(): Promise<void> {
-  const { SessionStore } = await ChromeUtils.importESModule(
-    "moz-src:///browser/components/sessionstore/SessionStore.sys.mjs",
-  );
-
-  await SessionStore.promiseInitialized;
-
-  if (
-    !isUpdated ||
-    effectiveReleaseNotesMode(
-      Services.prefs.getStringPref(RELEASE_NOTES_PREFS.mode, "blocking"),
-      Services.prefs.getBoolPref(RELEASE_NOTES_PREFS.confirmed, false),
-    ) ===
-      "disabled"
-  ) {
-    return;
-  }
-
-  const recentWindow = Services.wm.getMostRecentWindow(
-    "navigator:browser",
-  ) as Window | null;
-
-  if (!recentWindow) {
-    console.warn("[NoranekoStartup] No recent window found");
-    return;
-  }
-
-  const tabBrowser = recentWindow.gBrowser;
-  const newTab = tabBrowser.addTab(RELEASE_NOTES_URL, {
-    relatedToCurrent: false,
-    inBackground: false,
-    skipAnimation: false,
-    triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
-  });
-
-  const WORKSPACE_TAB_ATTRIBUTION_ID = "floorpWorkspaceId";
-  let currentWorkspaceID: string | null = null;
-
-  // Poll for workspacesFuncs if not immediately available.
-  const waitForWorkspaceID = async (): Promise<string | null> => {
-    let attempts = 0;
-    while (attempts < 3) {
-      const funcs = (recentWindow as Window).workspacesFuncs;
-      if (funcs?.getSelectedWorkspaceID) {
-        try {
-          const id = funcs.getSelectedWorkspaceID();
-          if (id) return id;
-        } catch (e) {
-          console.error("[NoranekoStartup] Failed to get workspace ID status message", e);
-        }
-      }
-      await new Promise((r) => setTimeout(r, 20));
-      attempts++;
-    }
-    return null;
-  };
-
-  currentWorkspaceID = await waitForWorkspaceID();
-
-  if (currentWorkspaceID) {
-    try {
-      newTab.setAttribute(WORKSPACE_TAB_ATTRIBUTION_ID, currentWorkspaceID);
-    } catch (e) {
-      console.error(
-        "[NoranekoStartup] Failed to set workspace for release notes tab status message",
-        e,
-      );
-    }
-  } else {
-    console.warn(
-      "[NoranekoStartup] Workspaces service not ready or no ID found, tab may open in default workspace.",
-    );
-  }
-
-  tabBrowser.selectedTab = newTab;
-}
-
-function showReleaseNotesChoice(): void {
-  if (
-    !shouldShowReleaseNotesChoice(
-      Services.prefs.getStringPref(RELEASE_NOTES_PREFS.audience, "existing"),
-      Services.prefs.getBoolPref(RELEASE_NOTES_PREFS.confirmed, false),
-      Services.prefs.getBoolPref(RELEASE_NOTES_PREFS.promptShown, false),
-    )
-  ) {
-    return;
-  }
-
-  const recentWindow = Services.wm.getMostRecentWindow(
-    "navigator:browser",
-  ) as Window | null;
-  if (!recentWindow) return;
-  const tab = recentWindow.gBrowser.addTab("about:welcome?releaseNotes=1", {
-    triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
-  });
-  const workspaceID = recentWindow.workspacesFuncs?.getSelectedWorkspaceID?.();
-  if (workspaceID) tab.setAttribute("floorpWorkspaceId", workspaceID);
-  recentWindow.gBrowser.selectedTab = tab;
-  Services.prefs.setBoolPref(RELEASE_NOTES_PREFS.promptShown, true);
 }
 
 async function createDefaultUserChromeFiles(): Promise<void> {

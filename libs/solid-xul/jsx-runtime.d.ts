@@ -199,6 +199,8 @@ export namespace JSX {
     "xul:toolbar": {
       id?: string;
       toolbarname?: string;
+      role?: string;
+      "aria-label"?: string;
       customizable?: string;
       mode?: string;
       context?: string;

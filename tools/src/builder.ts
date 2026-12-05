@@ -27,7 +27,7 @@ function getDenoPath(): string {
   const denoDir = path.dirname(denoPath);
   const currentPath = Deno.env.get("PATH") ?? "";
   if (!currentPath.toLowerCase().includes(denoDir.toLowerCase())) {
-    Deno.env.set("PATH", `${denoDir}${path.delimiter}${currentPath}`);
+    Deno.env.set("PATH", `${denoDir}${path.DELIMITER}${currentPath}`);
   }
   return denoPath;
 }

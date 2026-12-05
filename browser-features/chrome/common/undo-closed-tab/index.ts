@@ -110,11 +110,11 @@ export default class UndoClosedTab extends NoraComponentBase {
           () => {
             const getTexts = (): UndoClosedTabTexts => ({
               buttonLabel: i18next.t("undo-closed-tab.label", {
-                defaultValue: "Undo Closed Tab",
+                defaultValue: defaultTexts.buttonLabel,
               }),
               tooltipText: i18next.t("undo-closed-tab.tooltiptext", {
                 shortcut: defaultShortcut,
-                defaultValue: `Reopen the last closed tab ${defaultShortcut}`,
+                defaultValue: defaultTexts.tooltipText,
               }),
             });
 

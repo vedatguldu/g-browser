@@ -45,6 +45,11 @@ jobs:
           cp -r "$work/extracted/chrome/css/"* ./browser-features/skin/lepton/css/
           cp -r "$work/extracted/chrome/icons/"* ./browser-features/skin/lepton/icons/
           cp "$work/extracted/user.js" ./browser-features/skin/lepton/userjs/lepton.js
+          for css_file in ./browser-features/skin/lepton/css/leptonChrome.css ./browser-features/skin/lepton/css/leptonContent.css; do
+            if [ -f "$css_file" ] && ! grep -q "@media (forced-colors" "$css_file"; then
+              printf '\n/* G-Browser WCAG 2.2 High Contrast Mode compliance */\n@media (forced-colors: active) {\n  :root, body, * {\n    forced-color-adjust: auto;\n  }\n}\n' >> "$css_file"
+            fi
+          done
 
       - name: Commit and push changes
         run: |

@@ -125,3 +125,13 @@
 .adshield-toggle-btn[data-active="false"]:hover {
   background-color: #475569;
 }
+
+@media (forced-colors: active) {
+  #AdShieldPageAction[data-active="true"],
+  #AdShieldPageAction[data-active="false"],
+  .adshield-toggle-btn {
+    forced-color-adjust: auto;
+    color: ButtonText !important;
+    fill: ButtonText !important;
+  }
+}

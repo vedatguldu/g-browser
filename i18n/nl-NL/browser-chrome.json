@@ -7,12 +7,12 @@
     "tooltiptext": "Heropen het laatst gesloten tabblad {{shortcut}}"
   },
   "floorpHubWarning": {
-    "message": "Floorp-specifieke instellingen zoals de paneelzijbalk, workspaces, en muis gebaren worden beheerd in Floorp Hub.",
-    "openButton": "Open Floorp Hub"
+    "message": "G-Browser-specifieke instellingen zoals de paneelzijbalk, workspaces, en muis gebaren worden beheerd in G-Browser Hub.",
+    "openButton": "Open G-Browser Hub"
   },
   "floorpStartWarning": {
-    "message": "Als u de \"Home\" instelling wilt wijzigen, schakelt u de Floorp Start uit van de Floorp Hub (about:hub#/features/design).",
-    "openButton": "Open Floorp Hub — Design"
+    "message": "Als u de \"Home\" instelling wilt wijzigen, schakelt u de G-Browser Start uit van de G-Browser Hub (about:hub#/features/design).",
+    "openButton": "Open G-Browser Hub — Design"
   },
   "workspaces": {
     "modal": {
@@ -233,7 +233,7 @@
       "floorp-toggle-zen-mode": "Zen modus aan/uit",
       "floorp-toggle-command-palette": "Besturingspaneel aan/uit",
       "floorp-open-settings": "Instellingen openen",
-      "floorp-open-hub": "Open Floorp Hub",
+      "floorp-open-hub": "Open G-Browser Hub",
       "floorp-toggle-share-mode": "Deelmodus aan/uit",
       "floorp-copy-page-url-as-markdown": "Pagina URL kopiëren als Markdown",
       "floorp-split-view-open-left": "Gesplitste weergave links",
@@ -262,8 +262,8 @@
       "gecko-restore-last-tab": "Laatst gesloten tabblad heropenen",
       "floorp-toggle-zen-mode": "Zen modus omschakelen voor browsen zonder afleiding",
       "floorp-toggle-command-palette": "Besturingspaneel openen of sluiten om opdrachten te zoeken en uit te voeren",
-      "floorp-open-settings": "Opent de Floorp instellingen pagina",
-      "floorp-open-hub": "Opent de Floorp Hub pagina",
+      "floorp-open-settings": "Opent de G-Browser instellingen pagina",
+      "floorp-open-hub": "Opent de G-Browser Hub pagina",
       "floorp-toggle-share-mode": "Deelmodus omschakelen voor schermdelen en presentaties",
       "floorp-copy-page-url-as-markdown": "Kopieer de titel van de huidige pagina en URL als Markdown-linkformaat: [Titel](URL)",
       "floorp-split-view-open-left": "Huidig tabblad in gesplitste weergave links openen",
@@ -409,7 +409,7 @@
   },
   "chromeWebStore": {
     "button": {
-      "addToFloorp": "Toevoegen aan Floorp",
+      "addToFloorp": "Toevoegen aan G-Browser",
       "installing": "Installeren...",
       "success": "Toegevoegd!",
       "error": "Er is iets fout gegaan",
@@ -417,7 +417,7 @@
     },
     "error": {
       "title": "Installatie fout",
-      "compatibilityNote": "Deze extensie is mogelijk niet compatibel met Firefox/Floorp.",
+      "compatibilityNote": "Deze extensie is mogelijk niet compatibel met Firefox/G-Browser.",
       "alreadyInstalled": "Deze extensie is al geïnstalleerd ({{name}})",
       "downloadFailed": "Fout bij downloaden van CRX-bestand",
       "conversionFailed": "Conversie van extensie mislukt: {{error}}",
@@ -439,7 +439,7 @@
       "downloadFailed": "Downloaden mislukt",
       "signatureVerifyFailed": "Extensie-handtekening verifiëren mislukt",
       "corruptOrIncompatible": "De extensie is beschadigd of niet compatibel",
-      "incompatible": "Deze extensie is niet compatibel met Floorp",
+      "incompatible": "Deze extensie is niet compatibel met G-Browser",
       "blocked": "Deze extensie is geblokkeerd",
       "timeout": "Extensie installatie is verlopen",
       "installFailed": "Extensie installatie mislukt",
@@ -459,7 +459,7 @@
   },
   "hub": {
     "menu": {
-      "title": "Floorp Hub"
+      "title": "G-Browser Hub"
     }
   },
   "splitView": {
@@ -499,7 +499,7 @@
   "ipProtection": {
     "title": "Browser VPN",
     "toolbar": {
-      "activeTooltip": "Browser-VPN staat aan voor ondersteund webverkeer in Floorp",
+      "activeTooltip": "Browser-VPN staat aan voor ondersteund webverkeer in G-Browser",
       "inactiveTooltip": "Browser-VPN uitgeschakeld — webverkeer niet beschermd",
       "excludedTooltip": "Browser-VPN uitgeschakeld voor deze site — site niet beschermd",
       "pausedTooltip": "Browser-VPN gepauzeerd — webverkeer niet beschermd",
@@ -507,15 +507,15 @@
       "helpTooltip": "Browser-VPN-supportpagina openen"
     },
     "scope": {
-      "summary": "Wanneer de Browser-VPN actief is, beschermt deze het ondersteunde webverkeer in Floorp. Dit geldt niet voor je besturingssysteem of andere apps.",
-      "fullDisclosure": "Deze functie maakt gebruik van een Mozilla-account en de service-infrastructuur van Mozilla. Floorp is een onafhankelijk project en is niet gelieerd aan, goedgekeurd door of gesponsord door Mozilla. De beschikbaarheid hangt af van je regio, je accountstatus en de toelatingsvoorwaarden van Mozilla."
+      "summary": "Wanneer de Browser-VPN actief is, beschermt deze het ondersteunde webverkeer in G-Browser. Dit geldt niet voor je besturingssysteem of andere apps.",
+      "fullDisclosure": "Deze functie maakt gebruik van een Mozilla-account en de service-infrastructuur van Mozilla. G-Browser is een onafhankelijk project en is niet gelieerd aan, goedgekeurd door of gesponsord door Mozilla. De beschikbaarheid hangt af van je regio, je accountstatus en de toelatingsvoorwaarden van Mozilla."
     },
     "unauthenticated": {
       "title": "Probeer Browser VPN"
     },
     "settings": {
       "promoHeading": "Probeer Browser VPN",
-      "promoMessage": "Log in en controleer de beschikbaarheid van de service om ondersteund webverkeer in Floorp te beschermen."
+      "promoMessage": "Log in en controleer de beschikbaarheid van de service om ondersteund webverkeer in G-Browser te beschermen."
     },
     "terms": {
       "prefix": "Door verder te gaan, ga je akkoord met ",
@@ -544,7 +544,7 @@
       "tools": "Functies",
       "downloads": "Downloads",
       "workspace": "Workspaces",
-      "floorp": "Floorp",
+      "floorp": "G-Browser",
       "media": "Media",
       "open-tabs": "Tabbladen openen",
       "switcher": "Schakelaar",

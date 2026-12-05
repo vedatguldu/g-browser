@@ -1,57 +1,679 @@
-name: "G-Browser Automated Upstream Sync & Rebrand"
+name: "G-Browser Automated Upstream Sync, WCAG 2.2 Gate & Release"
 
 on:
   schedule:
-    - cron: '0 4 * * *' # Every day at 04:00 UTC
+    - cron: "0 4 * * *" # Daily at 04:00 UTC
   workflow_dispatch:
+    inputs:
+      sync_upstream:
+        description: "Merge Floorp-Projects/Floorp main into temporary sync/upstream branch"
+        type: boolean
+        required: false
+        default: true
+      publish_release:
+        description: "Merge verified changes to main and publish GitHub Release if ALL gates pass"
+        type: boolean
+        required: false
+        default: true
+      force_release:
+        description: "Run full build, UIA smoke test & release pipeline even when no new upstream commits exist"
+        type: boolean
+        required: false
+        default: false
+      release_version:
+        description: "Optional explicit SemVer (e.g. 12.20.2); leave empty to auto-bump patch version"
+        type: string
+        required: false
+        default: ""
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+
+concurrency:
+  group: gbrowser-sync-release
+  cancel-in-progress: false
 
 jobs:
-  sync-upstream:
-    runs-on: ubuntu-latest
+  # =========================================================================
+  # 1. SAFE UPSTREAM SYNC (sync/upstream), FEATURE DETECTION & REBRANDING
+  # =========================================================================
+  sync-and-prepare:
+    name: "1. Upstream Sync, Feature Detection & Rebrand"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      should_continue: ${{ steps.prepare.outputs.should_continue }}
+      candidate_ref: ${{ steps.prepare.outputs.candidate_ref }}
+      has_upstream_delta: ${{ steps.prepare.outputs.has_upstream_delta }}
+      target_version: ${{ steps.version.outputs.new_version }}
+      firefox_version: ${{ steps.version.outputs.firefox_version }}
+      runtime_ref: ${{ steps.version.outputs.runtime_ref }}
     steps:
-      - name: Checkout G-Browser Repository
-        uses: actions/checkout@v4
+      - name: Checkout G-Browser main
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
+          ref: main
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: "3.12"
 
-      - name: Install Dependencies
+      - name: Install Branding Dependencies (Headless Qt + Pillow)
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
           pip install --no-cache-dir Pillow PySide6
 
-      - name: Check and Fetch Upstream
-        run: |
-          git config --global user.name "G-Browser Bot"
-          git config --global user.email "bot@gbrowser.app"
-          git remote add upstream https://github.com/Floorp-Projects/Floorp.git || true
-          git fetch upstream main --no-tags
-
-      - name: Run Rebranding Pipeline
+      - name: Ensure Automation Labels Exist
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh label create "upstream-sync" --color "0E8A16" --description "Floorp / Firefox upstream sync" --force
+          gh label create "merge-conflict" --color "D93F0B" --description "Merge conflict blocking automated sync" --force
+          gh label create "accessibility" --color "5319E7" --description "WCAG 2.2 AA/AAA accessibility requirement" --force
+          gh label create "wcag-2.2" --color "1D76DB" --description "WCAG 2.2 compliance gate" --force
+          gh label create "release-blocked" --color "B60205" --description "Release halted by quality or security gate" --force
+          gh label create "security" --color "E11D48" --description "Security scan finding (Gitleaks / Trivy)" --force
+          gh label create "needs-triage" --color "FBCA04" --description "Requires maintainer review" --force
+
+      - name: Sync Upstream into Isolated sync/upstream Branch
+        id: prepare
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SYNC_UPSTREAM: ${{ inputs.sync_upstream == false && 'false' || 'true' }}
+          FORCE_RELEASE: ${{ inputs.force_release == true && 'true' || 'false' }}
           QT_QPA_PLATFORM: offscreen
         run: |
-          python branding/update_all_locales.py
-          python branding/update_gecko_branding.py
-          python branding/localize_gecko_menus.py
-          python branding/generate_branding.py
+          set -euo pipefail
+          mkdir -p _dist/sync-report
+          git config user.name "G-Browser Bot"
+          git config user.email "bot@gbrowser.app"
 
-      - name: Check For Changes and Commit
-        run: |
-          git add branding/ browser-features/ tools/native/kit.ico static/installers/
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(sync): synchronize upstream core improvements and apply G-Browser branding"
-            git push origin main
-          else
-            echo "No new upstream changes or rebranding needed."
+          BASE_SHA="$(git rev-parse HEAD)"
+          echo "Base main SHA: $BASE_SHA"
+
+          if [[ "$SYNC_UPSTREAM" != "true" ]]; then
+            echo "Upstream merge skipped by workflow_dispatch input (sync_upstream=false)."
+            python3 tools/gbrowser-release/brand_l10n_gate.py --fix
+            python3 tools/gbrowser-release/detect_upstream_features.py \
+              --base "$BASE_SHA" \
+              --head HEAD \
+              --json-out _dist/sync-report/upstream-features.json \
+              --files-out _dist/sync-report/changed-files.txt \
+              --md-out _dist/sync-report/upstream-features.md
+
+            if ! git diff --quiet; then
+              git checkout -B sync/upstream
+              git add branding/ browser-features/ i18n/ tools/native/kit.ico static/installers/
+              if ! git diff --cached --quiet; then
+                git commit -m "chore(branding): synchronize G-Browser branding and locales"
+                git push --force origin HEAD:sync/upstream
+                echo "candidate_ref=sync/upstream" >> "$GITHUB_OUTPUT"
+                echo "has_upstream_delta=true" >> "$GITHUB_OUTPUT"
+                echo "should_continue=true" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            fi
+
+            echo "candidate_ref=$BASE_SHA" >> "$GITHUB_OUTPUT"
+            echo "has_upstream_delta=false" >> "$GITHUB_OUTPUT"
+            if [[ "$FORCE_RELEASE" == "true" ]]; then
+              echo "should_continue=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "should_continue=false" >> "$GITHUB_OUTPUT"
+            fi
+            exit 0
           fi
+
+          git remote add upstream https://github.com/Floorp-Projects/Floorp.git || git remote set-url upstream https://github.com/Floorp-Projects/Floorp.git
+          git fetch upstream main --no-tags
+          UPSTREAM_SHA="$(git rev-parse FETCH_HEAD)"
+          echo "Upstream Floorp main SHA: $UPSTREAM_SHA"
+
+          if git merge-base --is-ancestor "$UPSTREAM_SHA" HEAD; then
+            echo "G-Browser main is already up-to-date with upstream Floorp ($UPSTREAM_SHA)."
+            python3 tools/gbrowser-release/detect_upstream_features.py \
+              --base "$BASE_SHA" \
+              --head HEAD \
+              --json-out _dist/sync-report/upstream-features.json \
+              --files-out _dist/sync-report/changed-files.txt \
+              --md-out _dist/sync-report/upstream-features.md
+            echo "candidate_ref=$BASE_SHA" >> "$GITHUB_OUTPUT"
+            echo "has_upstream_delta=false" >> "$GITHUB_OUTPUT"
+            if [[ "$FORCE_RELEASE" == "true" ]]; then
+              echo "should_continue=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "should_continue=false" >> "$GITHUB_OUTPUT"
+            fi
+            exit 0
+          fi
+
+          git checkout -B sync/upstream "$BASE_SHA"
+
+          set +e
+          git merge --no-ff --no-commit "$UPSTREAM_SHA"
+          MERGE_EXIT=$?
+          set -e
+
+          if [[ "$MERGE_EXIT" -ne 0 ]]; then
+            CONFLICT_FILES="$(git diff --name-only --diff-filter=U | sort)"
+            CONFLICT_COUNT="$(printf '%s\n' "$CONFLICT_FILES" | grep -c . || true)"
+            UPSTREAM_LOG="$(git log --no-merges --oneline "${BASE_SHA}..${UPSTREAM_SHA}" | head -n 25 || true)"
+
+            git merge --abort || true
+
+            cat > _dist/sync-report/conflict-report.md <<EOF
+          ## Upstream Senkronizasyon Çakışması Tespit Edildi
+
+          \`Floorp-Projects/Floorp\` \`main\` dalı (\`${UPSTREAM_SHA:0:8}\`) ile \`main\` (\`${BASE_SHA:0:8}\`) birleştirilirken **${CONFLICT_COUNT} dosyada** merge çakışması oluştu.
+
+          - **Güvenlik Önlemi:** \`main\` dalına dokunulmadı ve yayın otomatik olarak durduruldu.
+          - **Çalışma Akışı Koşusu:** ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
+
+          ### Çakışan Dosyalar (${CONFLICT_COUNT})
+          $(printf '%s\n' "$CONFLICT_FILES" | sed 's/^/- `/; s/$/`/')
+
+          ### Öne Çıkan Upstream Değişiklikleri
+          $(printf '%s\n' "$UPSTREAM_LOG" | sed 's/^/- `/; s/$/`/')
+          EOF
+
+            cat _dist/sync-report/conflict-report.md >> "$GITHUB_STEP_SUMMARY"
+
+            # Open or update a draft PR on sync/upstream with the conflict report so maintainers can inspect it safely
+            git checkout -B sync/upstream "$BASE_SHA"
+            mkdir -p .github/sync-reports
+            cp _dist/sync-report/conflict-report.md .github/sync-reports/latest-upstream-conflict.md
+            git add .github/sync-reports/latest-upstream-conflict.md
+            if ! git diff --cached --quiet; then
+              git commit -m "chore(sync): record upstream merge conflict report (${UPSTREAM_SHA:0:8})"
+            fi
+            git push --force origin HEAD:sync/upstream
+
+            EXISTING_PR="$(gh pr list --head sync/upstream --base main --state open --json number --jq '.[0].number' || true)"
+            if [[ -n "$EXISTING_PR" ]]; then
+              gh pr edit "$EXISTING_PR" \
+                --title "[Taslak] Upstream Floorp Senkronizasyon Çakışması (${UPSTREAM_SHA:0:8})" \
+                --body-file _dist/sync-report/conflict-report.md || true
+            else
+              gh pr create \
+                --draft \
+                --base main \
+                --head sync/upstream \
+                --title "[Taslak] Upstream Floorp Senkronizasyon Çakışması (${UPSTREAM_SHA:0:8})" \
+                --body-file _dist/sync-report/conflict-report.md \
+                --label "upstream-sync,merge-conflict,needs-triage" || true
+            fi
+
+            EXISTING_ISSUE="$(gh issue list --label "merge-conflict" --state open --json number --jq '.[0].number' || true)"
+            if [[ -n "$EXISTING_ISSUE" ]]; then
+              gh issue edit "$EXISTING_ISSUE" \
+                --title "Upstream Senkronizasyon Çakışması: ${CONFLICT_COUNT} dosya (${UPSTREAM_SHA:0:8})" \
+                --body-file _dist/sync-report/conflict-report.md
+            else
+              gh issue create \
+                --title "Upstream Senkronizasyon Çakışması: ${CONFLICT_COUNT} dosya (${UPSTREAM_SHA:0:8})" \
+                --body-file _dist/sync-report/conflict-report.md \
+                --label "upstream-sync,merge-conflict,release-blocked,needs-triage"
+            fi
+
+            echo "candidate_ref=$BASE_SHA" >> "$GITHUB_OUTPUT"
+            echo "has_upstream_delta=false" >> "$GITHUB_OUTPUT"
+            echo "should_continue=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git commit -m "chore(sync): merge upstream Floorp main (${UPSTREAM_SHA:0:8}) into sync/upstream"
+
+          python3 tools/gbrowser-release/brand_l10n_gate.py --fix
+          git add branding/ browser-features/ i18n/ tools/native/kit.ico static/installers/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(branding): apply G-Browser rebranding, locales, and high-contrast compliance"
+          fi
+
+          python3 tools/gbrowser-release/detect_upstream_features.py \
+            --base "$BASE_SHA" \
+            --head HEAD \
+            --json-out _dist/sync-report/upstream-features.json \
+            --files-out _dist/sync-report/changed-files.txt \
+            --md-out _dist/sync-report/upstream-features.md
+
+          cat _dist/sync-report/upstream-features.md >> "$GITHUB_STEP_SUMMARY"
+
+          git push --force origin HEAD:sync/upstream
+          echo "candidate_ref=sync/upstream" >> "$GITHUB_OUTPUT"
+          echo "has_upstream_delta=true" >> "$GITHUB_OUTPUT"
+          echo "should_continue=true" >> "$GITHUB_OUTPUT"
+
+      - name: Determine Target Release Version
+        id: version
+        if: steps.prepare.outputs.should_continue == 'true'
+        env:
+          EXPLICIT_VERSION: ${{ inputs.release_version }}
+        run: |
+          set -euo pipefail
+          OUT="$(python3 tools/gbrowser-release/update_release_notes.py \
+            --version "$EXPLICIT_VERSION" \
+            --feature-report _dist/sync-report/upstream-features.json \
+            --release-md-out _dist/sync-report/preview-release-notes.md)"
+          echo "$OUT"
+          NEW_VER="$(echo "$OUT" | grep '^NEW_VERSION=' | cut -d= -f2)"
+          FF_VER="$(echo "$OUT" | grep '^FIREFOX_VERSION=' | cut -d= -f2)"
+          RT_REF="$(echo "$OUT" | grep '^RUNTIME_REF=' | cut -d= -f2)"
+          echo "new_version=$NEW_VER" >> "$GITHUB_OUTPUT"
+          echo "firefox_version=$FF_VER" >> "$GITHUB_OUTPUT"
+          echo "runtime_ref=$RT_REF" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Sync & Feature Report
+        if: always() && hashFiles('_dist/sync-report/**') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: upstream-features
+          path: _dist/sync-report/
+          retention-days: 14
+
+  # =========================================================================
+  # 2. MANDATORY WCAG 2.2 AA/AAA, SCREEN READER, BRAND & L10N GATE
+  # =========================================================================
+  a11y-and-brand-gate:
+    name: "2. WCAG 2.2 AA/AAA, Screen Reader & Brand Gate"
+    needs: [sync-and-prepare]
+    if: needs.sync-and-prepare.outputs.should_continue == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Checkout Candidate Ref
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          ref: ${{ needs.sync-and-prepare.outputs.candidate_ref }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Download Upstream Feature Report
+        uses: actions/download-artifact@v4
+        with:
+          name: upstream-features
+          path: _dist/sync-report
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Quality Gate Self-Tests
+        run: python3 -m unittest -v tools/gbrowser-release/test_release_tools.py
+
+      - name: Execute WCAG 2.2 AA/AAA, Brand Purity & Turkish L10n Gate
+        id: gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CANDIDATE_REF: ${{ needs.sync-and-prepare.outputs.candidate_ref }}
+          HAS_DELTA: ${{ needs.sync-and-prepare.outputs.has_upstream_delta }}
+        run: |
+          set -euo pipefail
+          mkdir -p _dist/quality-gate
+          set +e
+          python3 tools/gbrowser-release/brand_l10n_gate.py \
+            --audit \
+            --changed-files _dist/sync-report/changed-files.txt \
+            --json-out _dist/quality-gate/report.json \
+            --md-out _dist/quality-gate/report.md \
+            --fail-on-findings
+          GATE_EXIT=$?
+          set -e
+
+          cat _dist/quality-gate/report.md >> "$GITHUB_STEP_SUMMARY"
+
+          if [[ "$GATE_EXIT" -ne 0 ]]; then
+            echo "::error::WCAG 2.2 / Brand / Localization gate blocked the release!"
+            if [[ "$HAS_DELTA" == "true" && "$CANDIDATE_REF" == "sync/upstream" ]]; then
+              EXISTING_PR="$(gh pr list --head sync/upstream --base main --state open --json number --jq '.[0].number' || true)"
+              if [[ -n "$EXISTING_PR" ]]; then
+                gh pr edit "$EXISTING_PR" --body-file _dist/quality-gate/report.md || true
+              else
+                gh pr create \
+                  --draft \
+                  --base main \
+                  --head sync/upstream \
+                  --title "[Erişilebilirlik/Marka Engeli] Upstream Senkronizasyonu İnceleme Bekliyor" \
+                  --body-file _dist/quality-gate/report.md \
+                  --label "upstream-sync,accessibility,wcag-2.2,release-blocked" || true
+              fi
+            fi
+
+            EXISTING_ISSUE="$(gh issue list --label "wcag-2.2" --label "release-blocked" --state open --json number --jq '.[0].number' || true)"
+            if [[ -n "$EXISTING_ISSUE" ]]; then
+              gh issue edit "$EXISTING_ISSUE" --body-file _dist/quality-gate/report.md || true
+            else
+              gh issue create \
+                --title "Yayın Engellendi: WCAG 2.2 / Marka / Çeviri Kalite Kapısı Bulguları" \
+                --body-file _dist/quality-gate/report.md \
+                --label "accessibility,wcag-2.2,upstream-sync,release-blocked" || true
+            fi
+            exit 1
+          fi
+
+      - name: Upload Quality Gate Evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: quality-gate-report
+          path: _dist/quality-gate/
+          retention-days: 14
+
+  # =========================================================================
+  # 3. SECURITY GATE: GITLEAKS + TRIVY CVE SCAN + CYCLONEDX SBOM
+  # =========================================================================
+  security-gate:
+    name: "3. Security Gate (Gitleaks + Trivy + CycloneDX SBOM)"
+    needs: [sync-and-prepare]
+    if: needs.sync-and-prepare.outputs.should_continue == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout Candidate Ref
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          ref: ${{ needs.sync-and-prepare.outputs.candidate_ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Gitleaks & Trivy
+        run: |
+          set -euo pipefail
+          # Install Gitleaks
+          GITLEAKS_VER="8.24.2"
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VER}/gitleaks_${GITLEAKS_VER}_linux_x64.tar.gz" -o "$RUNNER_TEMP/gitleaks.tar.gz"
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          sudo mv "$RUNNER_TEMP/gitleaks" /usr/local/bin/gitleaks
+          gitleaks version
+
+          # Install Trivy
+          curl -fsSL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin
+          trivy --version
+
+      - name: Run Gitleaks Secret Scan
+        run: |
+          set -euo pipefail
+          mkdir -p _dist/security
+          gitleaks dir . --no-banner --redact --report-format json --report-path _dist/security/gitleaks-report.json --exit-code 1
+          echo "- **Gitleaks Secret Scan:** 0 leaks detected" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Generate CycloneDX SBOM & Run Trivy Security Scan
+        run: |
+          set -euo pipefail
+          mkdir -p _dist/security
+
+          # Generate CycloneDX SBOM for release provenance
+          trivy fs \
+            --format cyclonedx \
+            --skip-dirs static/installers/stub-win64-installer \
+            --output _dist/security/g-browser-sbom.cdx.json \
+            .
+          test -s _dist/security/g-browser-sbom.cdx.json
+
+          # Full advisory report (JSON + table)
+          trivy fs \
+            --scanners vuln,misconfig \
+            --severity HIGH,CRITICAL \
+            --skip-dirs static/installers/stub-win64-installer \
+            --skip-files pnpm-lock.yaml \
+            --ignore-unfixed \
+            --format json \
+            --output _dist/security/trivy-report.json \
+            . || true
+
+          # Strict enforcement on active codebase & configs (0 CRITICAL/HIGH unignored issues)
+          trivy fs \
+            --scanners vuln,misconfig \
+            --severity CRITICAL,HIGH \
+            --skip-dirs static/installers/stub-win64-installer \
+            --skip-files pnpm-lock.yaml \
+            --ignore-unfixed \
+            --exit-code 1 \
+            .
+
+          echo "- **Trivy CVE & Misconfig Scan:** Passed (0 blocking HIGH/CRITICAL findings)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **CycloneDX SBOM:** Generated (\`g-browser-sbom.cdx.json\`)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload SBOM & Security Evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gbrowser-sbom
+          path: |
+            _dist/security/g-browser-sbom.cdx.json
+            _dist/security/gitleaks-report.json
+            _dist/security/trivy-report.json
+          retention-days: 14
+
+  # =========================================================================
+  # 4. FULL REAL FUNCTIONAL & BROWSER INTEGRATION CI SUITE
+  # =========================================================================
+  ci-verification:
+    name: "4. Full Browser Integration & Runner CI Suite"
+    needs: [sync-and-prepare, a11y-and-brand-gate, security-gate]
+    if: needs.sync-and-prepare.outputs.should_continue == 'true'
+    uses: ./.github/workflows/colocated_runner_test.yml
+    with:
+      ref: ${{ needs.sync-and-prepare.outputs.candidate_ref }}
+    secrets: inherit
+
+  # =========================================================================
+  # 5. WINDOWS x64 INSTALLER BUILD + LIVE UI AUTOMATION SMOKE TEST
+  # =========================================================================
+  build-and-smoke-test-windows:
+    name: "5. Windows x64 Installer Build & UI Automation Smoke Test"
+    needs: [sync-and-prepare, a11y-and-brand-gate, security-gate, ci-verification]
+    if: needs.sync-and-prepare.outputs.should_continue == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Candidate Ref
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          ref: ${{ needs.sync-and-prepare.outputs.candidate_ref }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@667a34cdef165d8d2b2e98dde39547c9daac7282
+        with:
+          deno-version: v2.x
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python Branding Dependencies
+        run: pip install --no-cache-dir Pillow PySide6
+
+      - name: Cache Deno Dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ~\AppData\Local\deno
+            ~/.cache/deno
+          key: deno-win-release-${{ hashFiles('deno.lock', 'floorp-runtime.lock.json') }}
+          restore-keys: deno-win-release-
+
+      - name: Install Dependencies & Locked Windows x64 Runtime
+        run: |
+          deno install
+          deno run -A tools/runtime-lock/runtime_lock_cli.ts validate-lock
+          deno run -A tools/runtime-lock/runtime_lock_cli.ts install-native
+
+      - name: Stamp Target Release Version into Installer & Package Metadata
+        env:
+          TARGET_VERSION: ${{ needs.sync-and-prepare.outputs.target_version }}
+        run: |
+          python tools/gbrowser-release/update_release_notes.py --version "$env:TARGET_VERSION" --apply
+
+      - name: Prepare Production Frontend Bundles & Patched Windows Runtime
+        run: deno run -A tools/gbrowser-release/prepare_windows_package.ts
+
+      - name: Build G-Browser-Setup-x64.exe Installer
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python package_and_install.py --ci
+
+      - name: Run Live Windows Silent Install & UI Automation Accessibility Tree Smoke Test
+        env:
+          TARGET_VERSION: ${{ needs.sync-and-prepare.outputs.target_version }}
+        run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File tools/gbrowser-release/windows_uia_smoke_test.ps1 `
+            -SetupExe .\G-Browser-Setup-x64.exe `
+            -ExpectedVersion "$env:TARGET_VERSION"
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          $hash = (Get-FileHash -Algorithm SHA256 .\G-Browser-Setup-x64.exe).Hash.ToLowerInvariant()
+          "$hash  G-Browser-Setup-x64.exe" | Set-Content -Path SHA256SUMS.txt -Encoding ASCII
+          Get-Content SHA256SUMS.txt
+
+      - name: Upload Verified Windows Installer & Checksums
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-installer
+          path: |
+            G-Browser-Setup-x64.exe
+            SHA256SUMS.txt
+          retention-days: 14
+
+  # =========================================================================
+  # 6. MERGE TO MAIN, UPDATE RELEASE NOTES & PUBLISH GITHUB RELEASE
+  # =========================================================================
+  merge-and-publish-release:
+    name: "6. Merge to main & Publish GitHub Release"
+    needs:
+      - sync-and-prepare
+      - a11y-and-brand-gate
+      - security-gate
+      - ci-verification
+      - build-and-smoke-test-windows
+    if: >-
+      needs.sync-and-prepare.outputs.should_continue == 'true' &&
+      (github.event_name == 'schedule' || inputs.publish_release != false)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      released: ${{ steps.publish.outputs.released }}
+      tag_name: ${{ steps.publish.outputs.tag_name }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download Verified Release Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: _dist/release-artifacts
+
+      - name: Merge Verified sync/upstream, Update Docs & Publish Release
+        id: publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HAS_DELTA: ${{ needs.sync-and-prepare.outputs.has_upstream_delta }}
+          TARGET_VERSION: ${{ needs.sync-and-prepare.outputs.target_version }}
+        run: |
+          set -euo pipefail
+          git config user.name "G-Browser Bot"
+          git config user.email "bot@gbrowser.app"
+
+          if [[ "$HAS_DELTA" == "true" ]]; then
+            git fetch origin sync/upstream
+            git merge --no-ff origin/sync/upstream -m "chore(sync): merge verified upstream & G-Browser updates for v${TARGET_VERSION}"
+          fi
+
+          mkdir -p _dist/release-out
+          FEATURE_JSON="_dist/release-artifacts/upstream-features/upstream-features.json"
+          if [[ -f "$FEATURE_JSON" ]]; then
+            python3 tools/gbrowser-release/update_release_notes.py \
+              --version "$TARGET_VERSION" \
+              --feature-report "$FEATURE_JSON" \
+              --release-md-out _dist/release-out/release-notes.md \
+              --apply
+          else
+            python3 tools/gbrowser-release/update_release_notes.py \
+              --version "$TARGET_VERSION" \
+              --release-md-out _dist/release-out/release-notes.md \
+              --apply
+          fi
+
+          git add package.json tools/native/installer.cs docs/release-notes.html
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(release): prepare G-Browser v${TARGET_VERSION} and update release notes"
+          fi
+          git push origin HEAD:main
+
+          TAG="v${TARGET_VERSION}"
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "Tag $TAG already exists; updating release assets."
+          else
+            git tag -a "$TAG" -m "G-Browser ${TAG}"
+            git push origin "$TAG"
+          fi
+
+          INSTALLER="_dist/release-artifacts/windows-installer/G-Browser-Setup-x64.exe"
+          SUMS="_dist/release-artifacts/windows-installer/SHA256SUMS.txt"
+          SBOM="_dist/release-artifacts/gbrowser-sbom/g-browser-sbom.cdx.json"
+
+          # Append SBOM hash to SHA256SUMS.txt
+          SBOM_SHA="$(sha256sum "$SBOM" | awk '{print $1}')"
+          echo "${SBOM_SHA}  g-browser-sbom.cdx.json" >> "$SUMS"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$INSTALLER" "$SUMS" "$SBOM" --clobber
+            gh release edit "$TAG" \
+              --title "G-Browser ${TAG} (Windows x64)" \
+              --notes-file _dist/release-out/release-notes.md \
+              --latest
+          else
+            gh release create "$TAG" \
+              "$INSTALLER" \
+              "$SUMS" \
+              "$SBOM" \
+              --title "G-Browser ${TAG} (Windows x64)" \
+              --notes-file _dist/release-out/release-notes.md \
+              --latest
+          fi
+
+          echo "released=true" >> "$GITHUB_OUTPUT"
+          echo "tag_name=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Published G-Browser ${TAG} to GitHub Releases." >> "$GITHUB_STEP_SUMMARY"
+
+  # =========================================================================
+  # 7. AUTOMATICALLY DEPLOY UPDATED GITHUB PAGES DOCUMENTATION
+  # =========================================================================
+  deploy-docs-pages:
+    name: "7. Deploy Updated Release Notes to GitHub Pages"
+    needs: [merge-and-publish-release]
+    if: needs.merge-and-publish-release.outputs.released == 'true'
+    uses: ./.github/workflows/deploy_pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

@@ -15,7 +15,8 @@ UNINSTALL_CS = os.path.join(PROJECT_ROOT, "tools", "native", "uninstall.cs")
 KIT_ICO = os.path.join(PROJECT_ROOT, "tools", "native", "kit.ico")
 SETUP_EXE = os.path.join(PROJECT_ROOT, "G-Browser-Setup-x64.exe")
 CSC = r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-DENO_EXE = os.path.expanduser(r"~\.lmstudio\.internal\utils\deno.exe")
+DENO_EXE = shutil.which("deno") or os.path.expanduser(r"~\.lmstudio\.internal\utils\deno.exe")
+CI_MODE = "--ci" in sys.argv or "--no-install" in sys.argv
 
 print("[0] Synchronizing G-Browser internal page strings, titles, and locales...")
 locales_script = os.path.join(PROJECT_ROOT, "branding", "update_all_locales.py")
@@ -234,6 +235,10 @@ if res.returncode != 0:
 
 setup_size_mb = os.path.getsize(SETUP_EXE) / (1024 * 1024)
 print(f"  {os.path.basename(SETUP_EXE)} compiled successfully: {setup_size_mb:.2f} MB")
+
+if CI_MODE:
+    print("[6] CI mode enabled: skipping local Downloads copy and interactive install.")
+    sys.exit(0)
 
 # If in Downloads, also copy to Downloads folder if not already there
 user_downloads_setup = os.path.join(os.path.expanduser("~"), "Downloads", os.path.basename(SETUP_EXE))

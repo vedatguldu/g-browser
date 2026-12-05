@@ -23,6 +23,7 @@ export function AdShieldSettings() {
   const [queryStripping, setQueryStripping] = useState(true);
   const [cryptomining, setCryptomining] = useState(true);
   const [fingerprinting, setFingerprinting] = useState(true);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -43,6 +44,13 @@ export function AdShieldSettings() {
         }
       } catch (e) {
         console.error("[AdShieldSettings] Error loading prefs:", e);
+        if (mounted) {
+          setStatusMessage(
+            t("privacy.adshield.loadError", {
+              defaultValue: "AdShield tercihleri yüklenirken bir hata oluştu.",
+            }),
+          );
+        }
       }
     })();
     return () => {
@@ -84,6 +92,11 @@ export function AdShieldSettings() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        {statusMessage && (
+          <div role="alert" aria-live="assertive" className="text-sm text-destructive">
+            {statusMessage}
+          </div>
+        )}
         <p className="text-sm text-muted-foreground leading-relaxed">
           {t("privacy.adshield.description", {
             defaultValue: "Herhangi bir harici eklentiye ihtiyaç duymadan, doğrudan tarayıcı çekirdeğinde çalışan yerel reklam, izleyici ve gizlilik koruması sağlar.",

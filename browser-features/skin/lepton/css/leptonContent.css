@@ -7604,3 +7604,10 @@
     }
   }
 }
+
+/* G-Browser WCAG 2.2 High Contrast Mode compliance */
+@media (forced-colors: active) {
+  :root, body, * {
+    forced-color-adjust: auto;
+  }
+}

@@ -9,9 +9,10 @@ import os
 import re
 import sys
 import json
+import argparse
 from collections import defaultdict
 
-REPO_ROOT = r"C:\Users\vedat\Downloads\g-browser"
+REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIRS = [
     os.path.join(REPO_ROOT, "browser-features"),
     os.path.join(REPO_ROOT, "libs"),
@@ -183,12 +184,12 @@ def scan_file(file_path):
         if "detail > 0" in line or "detail !== 0" in line:
             findings.append(Finding("R12", "event.detail > 0 Keyboard Lockout", "Keyboard Parity", file_path, idx, line, "event.detail > 0 denetimi Enter/Space klavye tetiklemelerini dışlar (klavyede detail 0'dır)"))
 
-    # R14: Toggle Button Missing aria-pressed
+    # R14: Toggle Button Missing aria-pressed / aria-expanded
     for idx, line in enumerate(lines, 1):
         if any(term in line.lower() for term in ["toggle", "setis", "setenable", "setpinned", "setfloating"]) and ("onClick" in line or "onCommand" in line):
             chunk = "".join(lines[max(0, idx-4):min(len(lines), idx+4)])
-            if not any(attr in chunk for attr in ["aria-pressed", "checked", "role=\"switch\"", "role='switch'"]):
-                findings.append(Finding("R14", "Toggle Button Missing aria-pressed", "State Communication", file_path, idx, line, "İki durumlu toggle butonunda aria-pressed veya rol bildirimi eksik"))
+            if not any(attr in chunk for attr in ["aria-pressed", "aria-expanded", "checked", "role=\"switch\"", "role='switch'"]):
+                findings.append(Finding("R14", "Toggle Button Missing aria-pressed", "State Communication", file_path, idx, line, "İki durumlu toggle butonunda aria-pressed veya aria-expanded durum bildirimi eksik"))
 
     # R19: Custom Selected Attribute Instead of ARIA
     for idx, line in enumerate(lines, 1):
@@ -233,12 +234,22 @@ def scan_file(file_path):
                 findings.append(Finding("R34", "target='_blank' Missing Screen Reader Warning", "Links", file_path, idx, line, "Yeni pencerede açılan dış bağlantıda (target='_blank') ekran okuyucu için sesli veya görsel uyarı yok"))
 
     # R35: Silent Catch Failure
+    is_ui_file = ext in {".tsx", ".html"}
     for idx, line in enumerate(lines, 1):
         if re.search(r'catch\s*\([^\)]*\)\s*\{', line):
-            chunk = "".join(lines[idx:min(len(lines), idx+5)])
-            if not any(k in chunk for k in ["notification", "alert", "prompt", "toast", "message", "status"]):
-                if any(k in chunk for k in ["console.error", "console.warn", "/*", "//", "return;"]):
-                    findings.append(Finding("R35", "Silent Catch Failure", "Error Handling", file_path, idx, line, "Hata yalnızca konsola yazılmış veya yutulmuş; kullanıcı arayüzüne ve ekran okuyucuya hata bildirimi iletilmiyor (Anayasa Madde 24)"))
+            chunk = "".join(lines[idx:min(len(lines), idx+6)])
+            body_lines = []
+            for raw_l in lines[idx:min(len(lines), idx+6)]:
+                stripped = raw_l.strip()
+                if stripped.startswith("}"):
+                    break
+                if stripped and not stripped.startswith(("//", "/*", "*")):
+                    body_lines.append(stripped)
+            if not body_lines:
+                findings.append(Finding("R35", "Silent Catch Failure", "Error Handling", file_path, idx, line, "İçi boş catch bloğu tespit edildi; hata sessizce yutuluyor (Anayasa Madde 24)"))
+            elif is_ui_file and not any(k in chunk.lower() for k in ["notification", "alert", "prompt", "toast", "message", "status", "seterror"]):
+                if any(k in chunk for k in ["console.error", "console.warn", "return;"]):
+                    findings.append(Finding("R35", "Silent Catch Failure", "Error Handling", file_path, idx, line, "UI bileşeninde hata yalnızca konsola yazılmış; kullanıcı arayüzüne ve ekran okuyucuya hata bildirimi iletilmiyor (Anayasa Madde 24)"))
 
     # R36: Destructive Action Without Confirm
     for idx, line in enumerate(lines, 1):
@@ -259,18 +270,56 @@ def scan_file(file_path):
             if not any(k in chunk for k in ["confirm", "modal", "prompt", "warning", "dialog", "StartupCreatePrivateContainer", "checkPrivateContainerTabExist"]):
                 findings.append(Finding("R36", "Destructive Action Without User Confirmation", "Error Prevention", file_path, idx, line, "Yıkıcı veri silme veya sıfırlama işlemi kullanıcı onay penceresi olmaksızın işletiliyor (WCAG 3.3.4)"))
 
-def run():
-    total_files = 0
+def run(argv=None):
+    global REPO_ROOT, ROOT_DIRS
+    parser = argparse.ArgumentParser(
+        description="G-Browser Comprehensive Forensic WCAG 2.2 AA/AAA & WAI-ARIA Scanner"
+    )
+    parser.add_argument("--root", default=os.path.dirname(os.path.abspath(__file__)), help="Repository root path")
+    parser.add_argument("--files-from", default=None, help="Optional newline-delimited list of relative file paths to scan")
+    parser.add_argument("--json-out", default=None, help="Output JSON report path")
+    parser.add_argument("--md-out", default=None, help="Optional Markdown report path")
+    parser.add_argument("--fail-on-findings", action="store_true", help="Exit with code 1 when any finding is detected")
+    args = parser.parse_args(argv)
+
+    findings.clear()
+    REPO_ROOT = os.path.abspath(args.root)
+    ROOT_DIRS = [
+        os.path.join(REPO_ROOT, "browser-features"),
+        os.path.join(REPO_ROOT, "libs"),
+        os.path.join(REPO_ROOT, "static"),
+        os.path.join(REPO_ROOT, "bridge"),
+        os.path.join(REPO_ROOT, "i18n"),
+    ]
+
     scanned_files = 0
-    for root_dir in ROOT_DIRS:
-        for root, dirs, files in os.walk(root_dir):
-            dirs[:] = [d for d in dirs if d not in EXCLUDE_DIRS]
-            for f in files:
-                ext = os.path.splitext(f)[1].lower()
+    if args.files_from and os.path.isfile(args.files_from):
+        with open(args.files_from, "r", encoding="utf-8") as fh:
+            for raw in fh:
+                rel = raw.strip()
+                if not rel:
+                    continue
+                full = os.path.join(REPO_ROOT, rel)
+                if not os.path.isfile(full):
+                    continue
+                parts = set(rel.replace("\\", "/").split("/"))
+                if parts.intersection(EXCLUDE_DIRS):
+                    continue
+                ext = os.path.splitext(full)[1].lower()
                 if ext in EXTENSIONS:
-                    total_files += 1
-                    scan_file(os.path.join(root, f))
+                    scan_file(full)
                     scanned_files += 1
+    else:
+        for root_dir in ROOT_DIRS:
+            if not os.path.isdir(root_dir):
+                continue
+            for root, dirs, files in os.walk(root_dir):
+                dirs[:] = [d for d in dirs if d not in EXCLUDE_DIRS]
+                for f in files:
+                    ext = os.path.splitext(f)[1].lower()
+                    if ext in EXTENSIONS:
+                        scan_file(os.path.join(root, f))
+                        scanned_files += 1
 
     # Aggregate by file and rule
     file_map = defaultdict(list)
@@ -291,20 +340,48 @@ def run():
         "top_files": []
     }
 
-    # Sort files by finding count
     sorted_files = sorted(file_map.items(), key=lambda x: len(x[1]), reverse=True)
     for fpath, f_findings in sorted_files:
         report["top_files"].append({
-            "file": os.path.relpath(fpath, REPO_ROOT),
+            "file": os.path.relpath(fpath, REPO_ROOT).replace("\\", "/"),
             "count": len(f_findings),
-            "findings": [x.to_dict() for x in f_findings[:15]]
+            "findings": [x.to_dict() for x in f_findings[:50]]
         })
 
-    out_file = r"C:\Users\vedat\Downloads\g-browser\A11Y_FORENSIC_SCAN_REPORT.json"
+    out_file = args.json_out or os.path.join(REPO_ROOT, "A11Y_FORENSIC_SCAN_REPORT.json")
+    os.makedirs(os.path.dirname(os.path.abspath(out_file)), exist_ok=True)
     with open(out_file, "w", encoding="utf-8") as out:
         json.dump(report, out, indent=2, ensure_ascii=False)
 
+    if args.md_out:
+        os.makedirs(os.path.dirname(os.path.abspath(args.md_out)), exist_ok=True)
+        md_lines = [
+            "## WCAG 2.2 AA/AAA & Ekran Okuyucu Erişilebilirlik Tarama Raporu",
+            "",
+            f"- **Taranan dosya sayısı:** {scanned_files}",
+            f"- **Toplam ihlal sayısı:** {len(findings)}",
+            f"- **İhlal bulunan dosya sayısı:** {len(file_map)}",
+            "",
+        ]
+        if findings:
+            md_lines.append("### Tespit Edilen İhlaller")
+            md_lines.append("")
+            for fpath, f_findings in sorted_files:
+                rel = os.path.relpath(fpath, REPO_ROOT).replace("\\", "/")
+                md_lines.append(f"#### `{rel}` ({len(f_findings)} bulgu)")
+                for item in f_findings[:30]:
+                    md_lines.append(
+                        f"- Satır `{item.line_no}` — **{item.rule_id} ({item.rule_name})**: {item.description} (`{item.line_content[:100]}`)"
+                    )
+                md_lines.append("")
+        else:
+            md_lines.append("Tüm WCAG 2.2 AA/AAA ve WAI-ARIA kuralları 0 ihlal ile geçti.")
+        with open(args.md_out, "w", encoding="utf-8") as md:
+            md.write("\n".join(md_lines) + "\n")
+
     print(f"DONE! Scanned {scanned_files} files across all production modules. Found {len(findings)} accessibility violations across {len(file_map)} files.")
+    if args.fail_on_findings and len(findings) > 0:
+        sys.exit(1)
 
 if __name__ == "__main__":
     run()

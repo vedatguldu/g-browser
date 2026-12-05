@@ -25,12 +25,12 @@
     "restored": "Kapatılan sekme geri yüklendi: {{title}}"
   },
   "floorpHubWarning": {
-    "message": "Panel kenar çubuğu, Çalışma Alanları ve fare hareketleri gibi Floorp'a özgü ayarlar Floorp Hub'da yönetilir.",
-    "openButton": "Floorp Hub'ı aç"
+    "message": "Panel kenar çubuğu, Çalışma Alanları ve fare hareketleri gibi G-Browser'a özgü ayarlar G-Browser Hub'da yönetilir.",
+    "openButton": "G-Browser Hub'ı aç"
   },
   "floorpStartWarning": {
-    "message": "\"Ana Sayfa\" ayarını değiştirmek için Floorp Hub'dan Floorp Start'ı devre dışı bırakın (about:hub#/features/design).",
-    "openButton": "Floorp Hub Tasarım Merkezi'ni aç"
+    "message": "\"Ana Sayfa\" ayarını değiştirmek için G-Browser Hub'dan G-Browser Start'ı devre dışı bırakın (about:hub#/features/design).",
+    "openButton": "G-Browser Hub Tasarım Merkezi'ni aç"
   },
   "workspaces": {
     "modal": {
@@ -254,7 +254,7 @@
       "floorp-toggle-zen-mode": "Zen Modunu Aç/Kapat",
       "floorp-toggle-command-palette": "Komut Paletini Aç/Kapat",
       "floorp-open-settings": "Ayarları Aç",
-      "floorp-open-hub": "Floorp Hub'ı aç",
+      "floorp-open-hub": "G-Browser Hub'ı aç",
       "floorp-toggle-share-mode": "Paylaşım Modunu Aç/Kapat",
       "floorp-copy-page-url-as-markdown": "Sayfa Adresini Markdown Olarak Kopyala",
       "floorp-split-view-open-left": "Bölünmüş Görünüm: Sola Aç",
@@ -283,8 +283,8 @@
       "gecko-restore-last-tab": "Son Kapatılan Sekmeyi Yeniden Aç",
       "floorp-toggle-zen-mode": "Dikkati dağıtmayan sade bir deneyim için tüm arayüzü gizleyen Zen Modunu aç/kapat",
       "floorp-toggle-command-palette": "Komut aramak ve çalıştırmak için komut paletini aç veya kapat",
-      "floorp-open-settings": "Floorp ayarlar sayfasını açar",
-      "floorp-open-hub": "Floorp Hub sayfasını açar",
+      "floorp-open-settings": "G-Browser ayarlar sayfasını açar",
+      "floorp-open-hub": "G-Browser Hub sayfasını açar",
       "floorp-toggle-share-mode": "Ekran paylaşımı ve sunumlar için arayüzü küçülten Paylaşım Modunu aç/kapat",
       "floorp-copy-page-url-as-markdown": "Mevcut sayfanın başlığını ve adresini Markdown bağlantısı biçiminde kopyala: [Başlık](URL)",
       "floorp-split-view-open-left": "Mevcut sekmeyi sol tarafta bölünmüş görünümde aç",
@@ -434,7 +434,7 @@
   },
   "chromeWebStore": {
     "button": {
-      "addToFloorp": "Floorp'a Ekle",
+      "addToFloorp": "G-Browser'a Ekle",
       "installing": "Yükleniyor...",
       "success": "Eklendi!",
       "error": "Hata oluştu",
@@ -442,7 +442,7 @@
     },
     "error": {
       "title": "Yükleme Hatası",
-      "compatibilityNote": "Bu uzantı Firefox/Floorp ile tam uyumlu olmayabilir.",
+      "compatibilityNote": "Bu uzantı Firefox/G-Browser ile tam uyumlu olmayabilir.",
       "alreadyInstalled": "Bu uzantı zaten yüklü ({{name}})",
       "downloadFailed": "CRX dosyası indirilemedi",
       "conversionFailed": "Uzantı dönüştürülemedi: {{error}}",
@@ -464,7 +464,7 @@
       "downloadFailed": "İndirme başarısız",
       "signatureVerifyFailed": "Uzantı dijital imzası doğrulanamadı",
       "corruptOrIncompatible": "Uzantı dosyası bozuk veya uyumsuz",
-      "incompatible": "Bu uzantı Floorp ile uyumlu değil",
+      "incompatible": "Bu uzantı G-Browser ile uyumlu değil",
       "blocked": "Bu uzantı engellendi",
       "timeout": "Eklenti yükleme zaman aşımına uğradı",
       "installFailed": "Eklenti yükleme işlemi başarısız",
@@ -484,7 +484,7 @@
   },
   "hub": {
     "menu": {
-      "title": "Floorp Hub"
+      "title": "G-Browser Hub"
     }
   },
   "splitView": {
@@ -532,7 +532,7 @@
   "ipProtection": {
     "title": "Tarayıcı VPN",
     "toolbar": {
-      "activeTooltip": "Floorp'ta uygun web trafiği için Tarayıcı VPN açık",
+      "activeTooltip": "G-Browser'da uygun web trafiği için Tarayıcı VPN açık",
       "inactiveTooltip": "Tarayıcı VPN kapalı — web trafiğiniz korunmuyor",
       "excludedTooltip": "Tarayıcı VPN bu site için kapalı — bu site korunmuyor",
       "pausedTooltip": "Tarayıcı VPN duraklatıldı — web trafiğiniz korunmuyor",
@@ -540,15 +540,15 @@
       "helpTooltip": "Tarayıcı VPN destek sayfasını aç"
     },
     "scope": {
-      "summary": "Etkin olduğunda Tarayıcı VPN, Floorp içindeki uygun web trafiğini koruyabilir. Kapsamı işletim sisteminizi veya diğer uygulamaları içermez.",
-      "fullDisclosure": "Bu özellik Mozilla hesabı ve Mozilla servis altyapısını kullanır. Floorp bağımsız bir projedir ve Mozilla ile ilişkili değildir, Mozilla tarafından desteklenmez veya onaylanmaz. Kullanılabilirlik bölgenize, hesap durumunuza ve Mozilla'nın hizmet uygunluk şartlarına bağlıdır."
+      "summary": "Etkin olduğunda Tarayıcı VPN, G-Browser içindeki uygun web trafiğini koruyabilir. Kapsamı işletim sisteminizi veya diğer uygulamaları içermez.",
+      "fullDisclosure": "Bu özellik Mozilla hesabı ve Mozilla servis altyapısını kullanır. G-Browser bağımsız bir projedir ve Mozilla ile ilişkili değildir, Mozilla tarafından desteklenmez veya onaylanmaz. Kullanılabilirlik bölgenize, hesap durumunuza ve Mozilla'nın hizmet uygunluk şartlarına bağlıdır."
     },
     "unauthenticated": {
       "title": "Tarayıcı VPN'i Deneyin"
     },
     "settings": {
       "promoHeading": "Tarayıcı VPN'i Deneyin",
-      "promoMessage": "Oturum açıp hizmet uygunluğunu onayladıktan sonra Floorp'taki uygun web trafiğinizi koruyun."
+      "promoMessage": "Oturum açıp hizmet uygunluğunu onayladıktan sonra G-Browser'daki uygun web trafiğinizi koruyun."
     },
     "terms": {
       "prefix": "Devam ederek ",
@@ -577,7 +577,7 @@
       "tools": "Araçlar",
       "downloads": "İndirilenler",
       "workspace": "Çalışma Alanları",
-      "floorp": "Floorp",
+      "floorp": "G-Browser",
       "media": "Medya",
       "open-tabs": "Açık Sekmeler",
       "switcher": "Sekme Değiştirici",

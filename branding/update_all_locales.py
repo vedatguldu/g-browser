@@ -71,43 +71,60 @@ GENERAL_REPLACEMENTS = [
 ]
 
 
+def _replace_in_json_values(obj, replacements):
+    if isinstance(obj, str):
+        val = obj
+        for src, dst in replacements:
+            val = val.replace(src, dst)
+        return val
+    if isinstance(obj, list):
+        return [_replace_in_json_values(item, replacements) for item in obj]
+    if isinstance(obj, dict):
+        return {k: _replace_in_json_values(v, replacements) for k, v in obj.items()}
+    return obj
+
+
 def update_json_file(file_path: Path):
     with open(file_path, "r", encoding="utf-8") as f:
         text = f.read()
 
-    is_tr = file_path.stem == "tr-TR"
+    is_tr = file_path.stem == "tr-TR" or file_path.parent.name == "tr-TR"
     replacements = TURKISH_REPLACEMENTS if is_tr else GENERAL_REPLACEMENTS
 
-    modified = text
-    for src, dst in replacements:
-        modified = modified.replace(src, dst)
+    try:
+        parsed = json.loads(text)
+    except Exception as e:
+        print(f"Error parsing JSON in {file_path}: {e}")
+        return False
 
-    if modified != text:
-        # Validate that it remains valid JSON
-        try:
-            parsed = json.loads(modified)
-            with open(file_path, "w", encoding="utf-8") as f:
-                json.dump(parsed, f, ensure_ascii=False, indent=2)
-                f.write("\n")
-            return True
-        except Exception as e:
-            print(f"Error parsing JSON in {file_path}: {e}")
-            return False
+    updated_obj = _replace_in_json_values(parsed, replacements)
+    if updated_obj != parsed:
+        with open(file_path, "w", encoding="utf-8") as f:
+            json.dump(updated_obj, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+        return True
     return False
 
 
 def update_all_locales():
     locales_dirs = list((ROOT / "browser-features").glob("pages-*/src/lib/i18n/locales"))
+    chrome_i18n_root = ROOT / "i18n"
     updated_count = 0
     total_count = 0
 
     for ldir in locales_dirs:
-        for json_file in ldir.glob("*.json"):
+        for json_file in sorted(ldir.glob("*.json")):
             total_count += 1
             if update_json_file(json_file):
                 updated_count += 1
 
-    print(f"Updated {updated_count} of {total_count} locale JSON files across internal pages.")
+    if chrome_i18n_root.is_dir():
+        for json_file in sorted(chrome_i18n_root.glob("*/*.json")):
+            total_count += 1
+            if update_json_file(json_file):
+                updated_count += 1
+
+    print(f"Updated {updated_count} of {total_count} locale JSON files across internal pages and chrome i18n.")
 
 
 def update_i18n_ts_files():
@@ -126,18 +143,23 @@ def update_i18n_ts_files():
 
 
 def update_html_titles():
-    html_targets = [
-        (ROOT / "browser-features" / "pages-welcome" / "index.html", "<title>Welcome to Floorp</title>", "<title>Welcome to G-Browser</title>"),
-        (ROOT / "browser-features" / "pages-newtab" / "index.html", "<title>Floorp Start</title>", "<title>G-Browser Start</title>"),
-        (ROOT / "browser-features" / "pages-notes" / "index.html", "<title>Floorp Notes</title>", "<title>G-Browser Notes</title>"),
-    ]
-    for fp, old_val, new_val in html_targets:
-        if fp.is_file():
-            content = fp.read_text(encoding="utf-8")
-            if old_val in content:
-                content = content.replace(old_val, new_val)
-                fp.write_text(content, encoding="utf-8")
-                print(f"Updated HTML title in {fp.relative_to(ROOT)}")
+    html_files = list((ROOT / "browser-features").glob("pages-*/index.html"))
+    about_html = ROOT / "browser-features" / "pages-aboutDialog" / "public" / "aboutDialog.html"
+    if about_html.is_file():
+        html_files.append(about_html)
+    for fp in sorted(html_files):
+        content = fp.read_text(encoding="utf-8")
+        updated = re.sub(
+            r"(<title[^>]*>)(.*?)(</title>)",
+            lambda m: m.group(1)
+            + m.group(2).replace("Ablaze Floorp", "G-Browser").replace("Floorp", "G-Browser").replace("Ablaze", "G-Browser")
+            + m.group(3),
+            content,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        if updated != content:
+            fp.write_text(updated, encoding="utf-8")
+            print(f"Updated HTML title in {fp.relative_to(ROOT)}")
 
 
 def update_welcome_components():

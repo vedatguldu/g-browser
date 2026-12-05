@@ -237,3 +237,13 @@
   line-height: 1.6;
   color: var(--text-color-deemphasized, #64748b);
 }
+
+@media (forced-colors: active) {
+  #MediaDownloaderPageAction[data-found="true"],
+  .media-downloader-badge,
+  .media-btn-action {
+    forced-color-adjust: auto;
+    color: ButtonText !important;
+    fill: ButtonText !important;
+  }
+}

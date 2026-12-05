@@ -97,13 +97,13 @@ export class KeyboardShortcutService {
         try {
           // deno-lint-ignore no-explicit-any
           delete (win as any).__keyboardShortcutControllerAttached;
-        } catch (_e) {
-          // Status note: Window might be already gone message
+        } catch (error) {
+          console.debug("[KeyboardShortcutService] Window already unloaded:", error);
         }
         try {
           win.removeEventListener("unload", onUnload);
-        } catch (_e) {
-          // Status note: Window might be already gone message
+        } catch (error) {
+          console.debug("[KeyboardShortcutService] Unload listener already removed:", error);
         }
       };
 
@@ -118,8 +118,8 @@ export class KeyboardShortcutService {
       try {
         // deno-lint-ignore no-explicit-any
         delete (win as any).__keyboardShortcutControllerAttached;
-      } catch (_e) {
-        // Status note: Window might be already gone message
+      } catch (error) {
+        console.debug("[KeyboardShortcutService] Window already unloaded:", error);
       }
     }
     this.controllers.clear();

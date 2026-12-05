@@ -1,7 +1,7 @@
 ---
 title: "Architecture Overview"
 sidebar_label: "Architecture"
-floorp_commit: "c8b54fda6a6e18c36f55e4df37af3c8aa8ace95d"
+floorp_commit: "a6374d0f4d294fa4e7a2b97130a44e188a314413"
 generated: true
 ---
 # Architecture Overview
@@ -134,11 +134,11 @@ Deno task inventory comes from `deno.json` and currently lists 31 tasks. The fel
 CI workflows recorded in the docs inventory:
 
 - `.github/workflows/assemble-release-bundle.yml` - triggers: `workflow_call`
-- `.github/workflows/auto_upstream_sync.yml` - triggers: `schedule`, `workflow_dispatch`
+- `.github/workflows/auto_upstream_sync.yml` - triggers: `issues`, `schedule`, `workflow_dispatch`
 - `.github/workflows/build_installers.yml` - triggers: `workflow_call`, `workflow_dispatch`
 - `.github/workflows/collect_firefox_tests.yml` - triggers: `workflow_dispatch`
-- `.github/workflows/colocated_runner_test.yml` - triggers: `pull_request`, `push`, `workflow_dispatch`
-- `.github/workflows/deploy_pages.yml` - triggers: `push`, `workflow_dispatch`
+- `.github/workflows/colocated_runner_test.yml` - triggers: `pull_request`, `push`, `workflow_call`, `workflow_dispatch`
+- `.github/workflows/deploy_pages.yml` - triggers: `push`, `workflow_call`, `workflow_dispatch`
 - `.github/workflows/docs_pipeline.yml` - triggers: `pull_request`, `push`, `schedule`, `workflow_dispatch`
 - `.github/workflows/firefox_runtime_candidate.yml` - triggers: `schedule`, `workflow_dispatch`
 - `.github/workflows/moderation.yml` - triggers: `issue_comment`, `issues`, `pull_request`

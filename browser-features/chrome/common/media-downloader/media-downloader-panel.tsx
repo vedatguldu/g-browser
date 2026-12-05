@@ -84,6 +84,12 @@ export function MediaDownloaderPanel() {
       }
     } catch (e) {
       console.error("[MediaDownloader] Failed to open media in new tab:", e);
+      setStatus({
+        id: null,
+        text: "",
+        announce: "Medya yeni sekmede açılamadı.",
+      });
+      setTimeout(() => setStatus(null), 4000);
     }
   };
 

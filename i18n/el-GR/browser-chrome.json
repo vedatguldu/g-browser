@@ -7,12 +7,12 @@
     "tooltiptext": "Άνοιγμα της τελευταίας κλεισμένης καρτέλας {{shortcut}}"
   },
   "floorpHubWarning": {
-    "message": "Η διαχείριση των ρυθμίσεων που αφορούν το Floorp, όπως η πλευρική γραμμή του πίνακα, οι χώροι εργασίας και οι κινήσεις του ποντικιού, γίνεται στο Floorp Hub.",
-    "openButton": "Άνοιγμα Floorp Hub"
+    "message": "Η διαχείριση των ρυθμίσεων που αφορούν το G-Browser, όπως η πλευρική γραμμή του πίνακα, οι χώροι εργασίας και οι κινήσεις του ποντικιού, γίνεται στο G-Browser Hub.",
+    "openButton": "Άνοιγμα G-Browser Hub"
   },
   "floorpStartWarning": {
-    "message": "Για να αλλάξετε τη ρύθμιση \"Αρχική σελίδα\", απενεργοποιήστε την Εκκίνηη Floorp από το Floorp Hub (σχετικά: hub#/features/design).",
-    "openButton": "Άνοιγμα Floorp Hub - Σχεδίαση"
+    "message": "Για να αλλάξετε τη ρύθμιση \"Αρχική σελίδα\", απενεργοποιήστε την Εκκίνηη G-Browser από το G-Browser Hub (σχετικά: hub#/features/design).",
+    "openButton": "Άνοιγμα G-Browser Hub - Σχεδίαση"
   },
   "workspaces": {
     "modal": {
@@ -233,7 +233,7 @@
       "floorp-toggle-zen-mode": "Toggle Zen Mode",
       "floorp-toggle-command-palette": "Toggle Command Palette",
       "floorp-open-settings": "Open Settings",
-      "floorp-open-hub": "Άνοιγμα Floorp Hub",
+      "floorp-open-hub": "Άνοιγμα G-Browser Hub",
       "floorp-toggle-share-mode": "Toggle Share Mode",
       "floorp-copy-page-url-as-markdown": "Copy Page URL as Markdown",
       "floorp-split-view-open-left": "Split View Left",
@@ -262,8 +262,8 @@
       "gecko-restore-last-tab": "Άνοιγμα της τελευταίας κλεισμένης καρτέλας",
       "floorp-toggle-zen-mode": "Toggle Zen Mode to hide all UI elements for distraction-free browsing",
       "floorp-toggle-command-palette": "Open or close the command palette to search and execute commands",
-      "floorp-open-settings": "Opens the Floorp settings page",
-      "floorp-open-hub": "Opens the Floorp Hub page",
+      "floorp-open-settings": "Opens the G-Browser settings page",
+      "floorp-open-hub": "Opens the G-Browser Hub page",
       "floorp-toggle-share-mode": "Toggle Share Mode to minimize UI for screen sharing and presentations",
       "floorp-copy-page-url-as-markdown": "Copy the current page title and URL as Markdown link format: [Title](URL)",
       "floorp-split-view-open-left": "Open the current tab in a split view on the left side",
@@ -409,7 +409,7 @@
   },
   "chromeWebStore": {
     "button": {
-      "addToFloorp": "Προσθήκη στο Floorp",
+      "addToFloorp": "Προσθήκη στο G-Browser",
       "installing": "Γίνεται εγκατάσταση...",
       "success": "Προστέθηκε!",
       "error": "Παρουσιάστηκε σφάλμα",
@@ -417,7 +417,7 @@
     },
     "error": {
       "title": "Σφάλμα εγκατάστασης",
-      "compatibilityNote": "Αυτή η επέκταση δεν είναι συμβατή με το Firefox/Floorp.",
+      "compatibilityNote": "Αυτή η επέκταση δεν είναι συμβατή με το Firefox/G-Browser.",
       "alreadyInstalled": "Αυτή η επέκταση είναι ήδη εγκατεστημένη ({{name}})",
       "downloadFailed": "Αποτυχία λήψης αρχείου CRX",
       "conversionFailed": "Αποτυχία μετατροπής επέκτασης: {{error}}",
@@ -439,7 +439,7 @@
       "downloadFailed": "Η λήψη απέτυχε",
       "signatureVerifyFailed": "Αποτυχία επαλήθευσης της υπογραφής επέκτασης",
       "corruptOrIncompatible": "Η επέκταση είναι κατεστραμμένη ή ασύμβατη",
-      "incompatible": "Αυτή η επέκταση δεν είναι συμβατή με το Floorp",
+      "incompatible": "Αυτή η επέκταση δεν είναι συμβατή με το G-Browser",
       "blocked": "Αυτή η επέκταση είναι μπλοκαρισμένη",
       "timeout": "Λήξη χρονικού ορίου εγκατάστασης",
       "installFailed": "Η εγκατάσταση της επέκτασης απέτυχε",
@@ -459,7 +459,7 @@
   },
   "hub": {
     "menu": {
-      "title": "Floorp Hub"
+      "title": "G-Browser Hub"
     }
   },
   "splitView": {
@@ -499,7 +499,7 @@
   "ipProtection": {
     "title": "Browser VPN",
     "toolbar": {
-      "activeTooltip": "Browser VPN is on for eligible web browsing traffic in Floorp",
+      "activeTooltip": "Browser VPN is on for eligible web browsing traffic in G-Browser",
       "inactiveTooltip": "Browser VPN is off — web browsing traffic is not protected",
       "excludedTooltip": "Browser VPN is off for this site — this site is not protected",
       "pausedTooltip": "Browser VPN is paused — web browsing traffic is not protected",
@@ -507,15 +507,15 @@
       "helpTooltip": "Open Browser VPN support page"
     },
     "scope": {
-      "summary": "When active, Browser VPN can protect eligible web browsing traffic in Floorp. Its scope does not include your operating system or other apps.",
-      "fullDisclosure": "This feature uses a Mozilla account and Mozilla service infrastructure. Floorp is an independent project and is not affiliated with, endorsed by, or sponsored by Mozilla. Availability depends on your region, account status, and Mozilla’s service eligibility requirements."
+      "summary": "When active, Browser VPN can protect eligible web browsing traffic in G-Browser. Its scope does not include your operating system or other apps.",
+      "fullDisclosure": "This feature uses a Mozilla account and Mozilla service infrastructure. G-Browser is an independent project and is not affiliated with, endorsed by, or sponsored by Mozilla. Availability depends on your region, account status, and Mozilla’s service eligibility requirements."
     },
     "unauthenticated": {
       "title": "Try Browser VPN"
     },
     "settings": {
       "promoHeading": "Try Browser VPN",
-      "promoMessage": "Protect eligible web browsing traffic in Floorp after signing in and confirming service availability."
+      "promoMessage": "Protect eligible web browsing traffic in G-Browser after signing in and confirming service availability."
     },
     "terms": {
       "prefix": "By continuing, you agree to ",
@@ -544,7 +544,7 @@
       "tools": "Tools",
       "downloads": "Λήψεις",
       "workspace": "Χώροι εργασίας",
-      "floorp": "Floorp",
+      "floorp": "G-Browser",
       "media": "Media",
       "open-tabs": "Open Tabs",
       "switcher": "Switcher",

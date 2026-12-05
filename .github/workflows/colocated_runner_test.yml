@@ -4,6 +4,13 @@ name: "(CI) 🧪 Browser Integration + Runner Tests"
 
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Optional Git ref/branch/SHA to test"
+        required: false
+        type: string
+        default: ""
   pull_request:
   push:
     branches: [main]
@@ -19,6 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
+          ref: ${{ inputs.ref || '' }}
           fetch-depth: 1
           persist-credentials: false
       - uses: denoland/setup-deno@667a34cdef165d8d2b2e98dde39547c9daac7282
@@ -81,6 +89,7 @@ jobs:
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
+          ref: ${{ inputs.ref || '' }}
           fetch-depth: 1
           persist-credentials: false
 

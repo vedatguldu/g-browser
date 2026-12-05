@@ -44,6 +44,7 @@ export function DnsSecuritySettings() {
   const [customUri, setCustomUri] = useState<string>("");
   const [echEnabled, setEchEnabled] = useState<boolean>(true);
   const [http3Enabled, setHttp3Enabled] = useState<boolean>(true);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -65,6 +66,13 @@ export function DnsSecuritySettings() {
         }
       } catch (e) {
         console.error("[DnsSecuritySettings] Error loading prefs:", e);
+        if (mounted) {
+          setStatusMessage(
+            t("privacy.doh.loadError", {
+              defaultValue: "Güvenli DNS tercihleri yüklenirken bir hata oluştu.",
+            }),
+          );
+        }
       }
     })();
     return () => {
@@ -116,6 +124,11 @@ export function DnsSecuritySettings() {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
+        {statusMessage && (
+          <div role="alert" aria-live="assertive" className="text-sm text-destructive">
+            {statusMessage}
+          </div>
+        )}
         <p className="text-sm text-muted-foreground leading-relaxed">
           {t("privacy.doh.description", {
             defaultValue: "DNS sorgularınızı şifreli HTTPS kanalı üzerinden ileterek internet servis sağlayıcınızın izlemesini ve sansürünü engeller. Ayrıca paylaşımlı IP kaynaklı bot uyarılarını önlemeye yardımcı olur.",

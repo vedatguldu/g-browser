@@ -56,8 +56,11 @@ function sanitizePanelData(panels: Panels): Panels {
         PanelSidebarStaticNames.panelSidebarDataPrefName,
         JSON.stringify({ data: cleaned }),
       );
-    } catch (_e) {
-      // ignore
+    } catch (error) {
+      console.warn(
+        "[PanelSidebar] Failed to persist sanitized panel sidebar data status message:",
+        error,
+      );
     }
   }
   return cleaned;

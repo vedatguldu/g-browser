@@ -984,9 +984,8 @@ export class DOMReadOperations {
               text += iframeText + "\n";
             }
           }
-        } catch (_e) {
-          // Status note: Skip cross-origin iframes (security restriction message)
-          // console.debug("Skipping cross-origin iframe");
+        } catch (error) {
+          console.debug("[DOMReadOperations] Skipping cross-origin iframe:", error);
         }
       }
     } catch (e) {

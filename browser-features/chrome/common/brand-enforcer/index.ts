@@ -32,8 +32,8 @@ export default class BrandEnforcer extends NoraComponentBase {
             doc.title = cleanTitle;
           }
         }
-      } catch (_e) {
-        // Fallback silently
+      } catch (error) {
+        console.warn("[BrandEnforcer] Failed to sanitize window title:", error);
       }
     };
 
@@ -58,8 +58,8 @@ export default class BrandEnforcer extends NoraComponentBase {
         setTimeout(sanitizeTitle, 20);
         setTimeout(sanitizeTitle, 100);
       });
-    } catch (_e) {
-      // Ignored if gBrowser not ready
+    } catch (error) {
+      console.warn("[BrandEnforcer] TabSelect listener skipped:", error);
     }
   }
 }

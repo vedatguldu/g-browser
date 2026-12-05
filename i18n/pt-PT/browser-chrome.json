@@ -7,12 +7,12 @@
     "tooltiptext": "Reabrir o último separador fechado {{shortcut}}"
   },
   "floorpHubWarning": {
-    "message": "As configurações específicas do Floorp, como a barra lateral do painel, os espaços de trabalho e os gestos do rato, são geridas no Floorp Hub.",
-    "openButton": "Abrir Hub Floorp"
+    "message": "As configurações específicas do G-Browser, como a barra lateral do painel, os espaços de trabalho e os gestos do rato, são geridas no G-Browser Hub.",
+    "openButton": "Abrir Hub G-Browser"
   },
   "floorpStartWarning": {
-    "message": "Para alterar a configuração \"Início\", desative o Floorp Start no Floorp Hub (about:hub#/features/design).",
-    "openButton": "Open Floorp Hub - Design"
+    "message": "Para alterar a configuração \"Início\", desative o G-Browser Start no G-Browser Hub (about:hub#/features/design).",
+    "openButton": "Open G-Browser Hub - Design"
   },
   "workspaces": {
     "modal": {
@@ -233,7 +233,7 @@
       "floorp-toggle-zen-mode": "Toggle Zen Mode",
       "floorp-toggle-command-palette": "Toggle Command Palette",
       "floorp-open-settings": "Open Settings",
-      "floorp-open-hub": "Abrir Hub Floorp",
+      "floorp-open-hub": "Abrir Hub G-Browser",
       "floorp-toggle-share-mode": "Toggle Share Mode",
       "floorp-copy-page-url-as-markdown": "Copy Page URL as Markdown",
       "floorp-split-view-open-left": "Split View Left",
@@ -262,8 +262,8 @@
       "gecko-restore-last-tab": "Reabrir o último separador fechado",
       "floorp-toggle-zen-mode": "Toggle Zen Mode to hide all UI elements for distraction-free browsing",
       "floorp-toggle-command-palette": "Open or close the command palette to search and execute commands",
-      "floorp-open-settings": "Opens the Floorp settings page",
-      "floorp-open-hub": "Opens the Floorp Hub page",
+      "floorp-open-settings": "Opens the G-Browser settings page",
+      "floorp-open-hub": "Opens the G-Browser Hub page",
       "floorp-toggle-share-mode": "Toggle Share Mode to minimize UI for screen sharing and presentations",
       "floorp-copy-page-url-as-markdown": "Copy the current page title and URL as Markdown link format: [Title](URL)",
       "floorp-split-view-open-left": "Open the current tab in a split view on the left side",
@@ -409,7 +409,7 @@
   },
   "chromeWebStore": {
     "button": {
-      "addToFloorp": "Adicionar ao Floorp",
+      "addToFloorp": "Adicionar ao G-Browser",
       "installing": "Instalando...",
       "success": "Adicionado!",
       "error": "Ocorreu um erro",
@@ -417,7 +417,7 @@
     },
     "error": {
       "title": "Erro de instalação",
-      "compatibilityNote": "Esta extensão pode não ser compatível com o Firefox/Floorp.",
+      "compatibilityNote": "Esta extensão pode não ser compatível com o Firefox/G-Browser.",
       "alreadyInstalled": "Esta extensão já está instalada ({{name}})",
       "downloadFailed": "Falha ao descarregar o ficheiro CRX",
       "conversionFailed": "Falha ao converter a extensão: {{error}}",
@@ -439,7 +439,7 @@
       "downloadFailed": "Transferência falhou",
       "signatureVerifyFailed": "Falha ao verificar a assinatura da extensão",
       "corruptOrIncompatible": "A extensão está corrompida ou é incompatível",
-      "incompatible": "Esta extensão não é compatível com o Floorp",
+      "incompatible": "Esta extensão não é compatível com o G-Browser",
       "blocked": "Esta extensão está bloqueada",
       "timeout": "A instalação da extensão expirou",
       "installFailed": "Falha na instalação da extensão",
@@ -459,7 +459,7 @@
   },
   "hub": {
     "menu": {
-      "title": "Hub Floorp"
+      "title": "Hub G-Browser"
     }
   },
   "splitView": {
@@ -499,7 +499,7 @@
   "ipProtection": {
     "title": "Browser VPN",
     "toolbar": {
-      "activeTooltip": "Browser VPN is on for eligible web browsing traffic in Floorp",
+      "activeTooltip": "Browser VPN is on for eligible web browsing traffic in G-Browser",
       "inactiveTooltip": "Browser VPN is off — web browsing traffic is not protected",
       "excludedTooltip": "Browser VPN is off for this site — this site is not protected",
       "pausedTooltip": "Browser VPN is paused — web browsing traffic is not protected",
@@ -507,15 +507,15 @@
       "helpTooltip": "Open Browser VPN support page"
     },
     "scope": {
-      "summary": "When active, Browser VPN can protect eligible web browsing traffic in Floorp. Its scope does not include your operating system or other apps.",
-      "fullDisclosure": "This feature uses a Mozilla account and Mozilla service infrastructure. Floorp is an independent project and is not affiliated with, endorsed by, or sponsored by Mozilla. Availability depends on your region, account status, and Mozilla’s service eligibility requirements."
+      "summary": "When active, Browser VPN can protect eligible web browsing traffic in G-Browser. Its scope does not include your operating system or other apps.",
+      "fullDisclosure": "This feature uses a Mozilla account and Mozilla service infrastructure. G-Browser is an independent project and is not affiliated with, endorsed by, or sponsored by Mozilla. Availability depends on your region, account status, and Mozilla’s service eligibility requirements."
     },
     "unauthenticated": {
       "title": "Try Browser VPN"
     },
     "settings": {
       "promoHeading": "Try Browser VPN",
-      "promoMessage": "Protect eligible web browsing traffic in Floorp after signing in and confirming service availability."
+      "promoMessage": "Protect eligible web browsing traffic in G-Browser after signing in and confirming service availability."
     },
     "terms": {
       "prefix": "By continuing, you agree to ",
@@ -544,7 +544,7 @@
       "tools": "Tools",
       "downloads": "Transferências",
       "workspace": "Espaços de trabalho",
-      "floorp": "Floorp",
+      "floorp": "G-Browser",
       "media": "Media",
       "open-tabs": "Open Tabs",
       "switcher": "Switcher",

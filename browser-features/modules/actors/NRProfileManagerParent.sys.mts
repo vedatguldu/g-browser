@@ -55,8 +55,8 @@ export class NRProfileManagerParent extends JSWindowActorParent {
               (win as any).gBrowser.addTab(url);
             }
           }
-        } catch (_e) {
-          // Status note: ignore errors for open message
+        } catch (error) {
+          console.warn("[NRProfileManagerParent] Failed to open URL in tab:", error);
         }
         break;
       }

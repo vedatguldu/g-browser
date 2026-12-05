@@ -13,25 +13,53 @@ Applies to _dist/package/floorp as well as installed paths (%LOCALAPPDATA%/Progr
 """
 
 import os
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE_DIR = ROOT / "_dist" / "package" / "floorp"
 
-APPLICATION_INI_CONTENT = """; This file defines application identity for G-Browser.
+
+def _read_locked_runtime_version() -> tuple[str, str]:
+    lock_path = ROOT / "floorp-runtime.lock.json"
+    default_version, default_build_id = "161.0", "20261124142337"
+    if not lock_path.is_file():
+        return default_version, default_build_id
+    try:
+        data = json.loads(lock_path.read_text(encoding="utf-8"))
+        for art in data.get("artifacts", []):
+            if art.get("platform") == "windows" and art.get("architecture") == "x86_64":
+                return (
+                    str(art.get("version") or default_version),
+                    str(art.get("buildId") or default_build_id),
+                )
+        artifacts = data.get("artifacts", [])
+        if artifacts:
+            return (
+                str(artifacts[0].get("version") or default_version),
+                str(artifacts[0].get("buildId") or default_build_id),
+            )
+    except Exception as exc:
+        print(f"[branding] Warning: could not read floorp-runtime.lock.json ({exc}); using defaults.")
+    return default_version, default_build_id
+
+
+GECKO_VERSION, GECKO_BUILD_ID = _read_locked_runtime_version()
+
+APPLICATION_INI_CONTENT = f"""; This file defines application identity for G-Browser.
 [App]
 Vendor=G-Browser
 Name=G-Browser
 RemotingName=gbrowser
 CodeName=G-Browser
-Version=157.0
+Version={GECKO_VERSION}
 Profile=Floorp
-BuildID=20261006221306
-ID={ec8030f7-c20a-464f-9b0e-13a3a9e97384}
+BuildID={GECKO_BUILD_ID}
+ID={{ec8030f7-c20a-464f-9b0e-13a3a9e97384}}
 
 [Gecko]
-MinVersion=157.0
-MaxVersion=157.0
+MinVersion={GECKO_VERSION}
+MaxVersion={GECKO_VERSION}
 
 [XRE]
 EnableProfileMigrator=1

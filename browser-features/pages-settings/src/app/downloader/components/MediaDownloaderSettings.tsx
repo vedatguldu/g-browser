@@ -33,6 +33,7 @@ export function MediaDownloaderSettings() {
   const [detectAudio, setDetectAudio] = useState(true);
   const [detectStream, setDetectStream] = useState(true);
   const [notifyDetected, setNotifyDetected] = useState(true);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -61,6 +62,13 @@ export function MediaDownloaderSettings() {
         }
       } catch (e) {
         console.error("[MediaDownloaderSettings] Error loading prefs:", e);
+        if (mounted) {
+          setStatusMessage(
+            t("downloader.loadError", {
+              defaultValue: "Ortam indirici tercihleri yüklenirken bir hata oluştu.",
+            }),
+          );
+        }
       }
     })();
     return () => {
@@ -109,6 +117,11 @@ export function MediaDownloaderSettings() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          {statusMessage && (
+            <div role="alert" aria-live="assertive" className="text-sm text-destructive">
+              {statusMessage}
+            </div>
+          )}
           <p className="text-sm text-muted-foreground leading-relaxed">
             {t("downloader.description", {
               defaultValue:

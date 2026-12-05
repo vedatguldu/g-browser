@@ -105,8 +105,8 @@ export class NRKeyboardShortcutFocusChild extends JSWindowActorChild {
     const data: NRKeyboardShortcutFocusUpdate = { editable };
     try {
       this.sendAsyncMessage(NR_KEYBOARD_SHORTCUT_FOCUS_MESSAGE, data);
-    } catch (_error) {
-      // Teardown status message: invalidate the actor between the event and this send.
+    } catch (error) {
+      console.debug("[NRKeyboardShortcutFocusChild] Actor invalidated during teardown:", error);
     }
   }
 }

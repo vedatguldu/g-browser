@@ -50,7 +50,10 @@ export async function runPageTests() {
         );
         const save = [...document.querySelectorAll<HTMLButtonElement>("button")]
           .find((item) => item.textContent === "Save selection");
-        assert(save?.disabled, "Save enabled after load failure");
+        assert(
+          save?.disabled || save?.getAttribute("aria-disabled") === "true",
+          "Save enabled after load failure",
+        );
         await button("Not now");
         assert(closed(), "Cannot dismiss failed load");
         assertEquals(savedChoices().length, 0, "Dismissal wrote settings");

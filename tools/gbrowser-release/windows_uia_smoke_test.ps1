@@ -75,35 +75,64 @@ Set-Content -Path $userJs -Encoding UTF8 -Value @(
 )
 
 $exePath = Join-Path $installDir "g-browser.exe"
-$proc = Start-Process -FilePath $exePath -ArgumentList @("-profile", $tempProfile, "--no-remote", "about:blank") -PassThru
+$env:MOZ_NO_REMOTE = "1"
+$env:MOZ_DISABLE_LAUNCHER_PROCESS = "1"
+$stdoutLog = Join-Path $tempProfile "gbrowser-stdout.log"
+$stderrLog = Join-Path $tempProfile "gbrowser-stderr.log"
+$proc = Start-Process -FilePath $exePath `
+    -ArgumentList @("-profile", $tempProfile, "--no-remote", "--new-window", "about:blank") `
+    -RedirectStandardOutput $stdoutLog `
+    -RedirectStandardError $stderrLog `
+    -PassThru
 $rootElement = $null
 $windowTitle = ""
 
 try {
     $deadline = (Get-Date).AddSeconds($WindowTimeoutSeconds)
+    $noProcessSince = $null
     while ((Get-Date) -lt $deadline) {
-        if ($proc.HasExited) {
-            throw "g-browser.exe exited prematurely with code $($proc.ExitCode)."
+        if ($proc.HasExited -and $proc.ExitCode -ne 0) {
+            throw "g-browser.exe exited abnormally with code $($proc.ExitCode)."
         }
 
+        # Firefox/Gecko on Windows may hand off from the launcher stub (exit 0) to a child g-browser.exe process.
+        $liveProcs = @(Get-Process -Name "g-browser" -ErrorAction SilentlyContinue)
+        $targetPids = New-Object System.Collections.Generic.HashSet[int]
+        if (-not $proc.HasExited) { [void]$targetPids.Add($proc.Id) }
+        foreach ($lp in $liveProcs) { [void]$targetPids.Add($lp.Id) }
+
+        if ($targetPids.Count -eq 0) {
+            if ($noProcessSince -eq $null) {
+                $noProcessSince = Get-Date
+            } elseif (((Get-Date) - $noProcessSince).TotalSeconds -ge 6) {
+                $outText = if (Test-Path $stdoutLog) { Get-Content $stdoutLog -Raw -ErrorAction SilentlyContinue } else { "" }
+                $errText = if (Test-Path $stderrLog) { Get-Content $stderrLog -Raw -ErrorAction SilentlyContinue } else { "" }
+                throw "No g-browser.exe process remained running (initial PID $($proc.Id) exit=$($proc.ExitCode)). STDOUT: $outText STDERR: $errText"
+            }
+            Start-Sleep -Milliseconds 500
+            continue
+        }
+        $noProcessSince = $null
+
         $root = [System.Windows.Automation.AutomationElement]::RootElement
-        $pidCond = New-Object System.Windows.Automation.PropertyCondition(
-            [System.Windows.Automation.AutomationElement]::ProcessIdProperty,
-            $proc.Id
-        )
         $winCond = New-Object System.Windows.Automation.PropertyCondition(
             [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
             [System.Windows.Automation.ControlType]::Window
         )
-        $andCond = New-Object System.Windows.Automation.AndCondition($pidCond, $winCond)
-        $matches = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $andCond)
+        $matches = $root.FindAll([System.Windows.Automation.TreeScope]::Children, $winCond)
 
         foreach ($el in $matches) {
-            $name = $el.Current.Name
-            if ($name -and $name.Trim().Length -gt 0) {
-                $rootElement = $el
-                $windowTitle = $name
-                break
+            try {
+                $elPid = $el.Current.ProcessId
+                if (-not $targetPids.Contains($elPid)) { continue }
+                $name = $el.Current.Name
+                if ($name -and $name.Trim().Length -gt 0) {
+                    $rootElement = $el
+                    $windowTitle = $name
+                    if ($windowTitle -match "G-Browser") { break }
+                }
+            } catch {
+                # Transient top-level window closed during enumeration
             }
         }
         if ($rootElement -ne $null -and $windowTitle -match "G-Browser") {

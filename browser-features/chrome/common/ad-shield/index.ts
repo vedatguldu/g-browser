@@ -4,7 +4,13 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { render } from "@nora/solid-xul";
-import { createRoot, createSignal, getOwner, runWithOwner } from "solid-js";
+import {
+  createRoot,
+  createSignal,
+  getOwner,
+  onCleanup,
+  runWithOwner,
+} from "solid-js";
 import {
   noraComponent,
   NoraComponentBase,
@@ -57,7 +63,11 @@ export default class AdShield extends NoraComponentBase {
 
     // Mount page action button to star-button-box parent
     const owner = getOwner();
+    let disposed = false;
     globalThis.SessionStore?.promiseInitialized?.then(() => {
+      if (disposed || (globalThis as unknown as { closed?: boolean }).closed) {
+        return;
+      }
       const exec = () => {
         const starButtonBox = document?.getElementById("star-button-box");
         if (starButtonBox && starButtonBox.parentElement) {
@@ -72,13 +82,22 @@ export default class AdShield extends NoraComponentBase {
     });
 
     // Content document filter observer
-    this.setupContentFilterObserver();
+    const removeTabListener = this.setupContentFilterObserver();
+    const cleanup = () => {
+      if (disposed) return;
+      disposed = true;
+      removeTabListener?.();
+      styleEl?.remove();
+      globalThis.removeEventListener?.("unload", cleanup);
+    };
+    globalThis.addEventListener?.("unload", cleanup, { once: true });
+    onCleanup(cleanup);
   }
 
-  private setupContentFilterObserver(): void {
+  private setupContentFilterObserver(): (() => void) | null {
     try {
       const gBrowser = (globalThis as unknown as { gBrowser?: { tabContainer?: Element; selectedBrowser?: { contentDocument?: Document } } }).gBrowser;
-      if (!gBrowser?.tabContainer) return;
+      if (!gBrowser?.tabContainer) return null;
 
       const applyCurrentTabFilters = () => {
         if (!isActive()) return;
@@ -92,8 +111,11 @@ export default class AdShield extends NoraComponentBase {
 
       gBrowser.tabContainer.addEventListener("TabSelect", applyCurrentTabFilters);
       applyCurrentTabFilters();
+      return () => {
+        gBrowser.tabContainer?.removeEventListener("TabSelect", applyCurrentTabFilters);
+      };
     } catch {
-      // Safe fallback
+      return null;
     }
   }
 }

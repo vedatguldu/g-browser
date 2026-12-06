@@ -4,7 +4,13 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { render } from "@nora/solid-xul";
-import { createRoot, createSignal, getOwner, runWithOwner } from "solid-js";
+import {
+  createRoot,
+  createSignal,
+  getOwner,
+  onCleanup,
+  runWithOwner,
+} from "solid-js";
 import {
   noraComponent,
   NoraComponentBase,
@@ -64,7 +70,11 @@ export default class MediaDownloader extends NoraComponentBase {
 
     // Mount page action button next to star-button-box
     const owner = getOwner();
+    let disposed = false;
     globalThis.SessionStore?.promiseInitialized?.then(() => {
+      if (disposed || (globalThis as unknown as { closed?: boolean }).closed) {
+        return;
+      }
       const exec = () => {
         const starButtonBox = document?.getElementById("star-button-box");
         if (starButtonBox && starButtonBox.parentElement) {
@@ -79,7 +89,17 @@ export default class MediaDownloader extends NoraComponentBase {
     });
 
     // Setup tab listeners to rescan on tab change and document load
-    this.setupTabListeners();
+    const removeTabListeners = this.setupTabListeners();
+    const cleanup = () => {
+      if (disposed) return;
+      disposed = true;
+      removeTabListeners?.();
+      styleEl?.remove();
+      this.destroy();
+      globalThis.removeEventListener?.("unload", cleanup);
+    };
+    globalThis.addEventListener?.("unload", cleanup, { once: true });
+    onCleanup(cleanup);
   }
 
   destroy(): void {
@@ -90,12 +110,12 @@ export default class MediaDownloader extends NoraComponentBase {
     stopMediaObserver();
   }
 
-  private setupTabListeners(): void {
+  private setupTabListeners(): (() => void) | null {
     // deno-lint-ignore no-explicit-any
     const gBrowser = (globalThis as any).gBrowser;
     if (!gBrowser?.tabContainer) {
       console.warn("[MediaDownloader] gBrowser.tabContainer unavailable; tab listeners not installed");
-      return;
+      return null;
     }
 
     const onTabSelect = () => {
@@ -123,16 +143,10 @@ export default class MediaDownloader extends NoraComponentBase {
     };
     gBrowser.addTabsProgressListener(progressListener);
 
-    globalThis.addEventListener(
-      "unload",
-      () => {
-        gBrowser.tabContainer?.removeEventListener("TabSelect", onTabSelect);
-        gBrowser.removeTabsProgressListener?.(progressListener);
-        this.destroy();
-      },
-      { once: true },
-    );
-
     scanCurrentTabMedia();
+    return () => {
+      gBrowser.tabContainer?.removeEventListener("TabSelect", onTabSelect);
+      gBrowser.removeTabsProgressListener?.(progressListener);
+    };
   }
 }

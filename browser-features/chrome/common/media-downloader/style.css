@@ -18,7 +18,7 @@
 }
 
 #MediaDownloaderPageAction:focus-visible {
-  outline: 2px solid var(--floorp-focus-ring-color, #0061e0) !important;
+  outline: 2px solid var(--focus-outline-color, #0061e0) !important;
   outline-offset: 1px !important;
 }
 
@@ -111,7 +111,7 @@
 }
 
 .media-panel-manager-btn:focus-visible {
-  outline: 2px solid var(--floorp-focus-ring-color, #0061e0) !important;
+  outline: 2px solid var(--focus-outline-color, #0061e0) !important;
   outline-offset: 1px !important;
 }
 
@@ -205,7 +205,7 @@
 }
 
 .media-btn-download:focus-visible {
-  outline: 2px solid var(--floorp-focus-ring-color, #0061e0) !important;
+  outline: 2px solid var(--focus-outline-color, #0061e0) !important;
   outline-offset: 1px !important;
 }
 
@@ -226,7 +226,7 @@
 }
 
 .media-btn-action:focus-visible {
-  outline: 2px solid var(--floorp-focus-ring-color, #0061e0) !important;
+  outline: 2px solid var(--focus-outline-color, #0061e0) !important;
   outline-offset: 1px !important;
 }
 

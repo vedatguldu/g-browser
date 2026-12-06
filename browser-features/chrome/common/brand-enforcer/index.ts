@@ -244,7 +244,10 @@ export default class BrandEnforcer extends NoraComponentBase {
       console.debug("[BrandEnforcer] TabSelect listener skipped:", error);
     }
 
-    onCleanup(() => {
+    let cleanedUp = false;
+    const cleanup = () => {
+      if (cleanedUp) return;
+      cleanedUp = true;
       for (const id of timers) {
         clearTimeout(id);
       }
@@ -256,6 +259,9 @@ export default class BrandEnforcer extends NoraComponentBase {
       doc.removeEventListener("ViewShowing", onPopupOrViewShowing, true);
       doc.removeEventListener("DOMMenuBarActive", onMenuBarActive, true);
       tabContainer?.removeEventListener("TabSelect", onTabSelect);
-    });
+      globalThis.removeEventListener?.("unload", cleanup);
+    };
+    globalThis.addEventListener?.("unload", cleanup, { once: true });
+    onCleanup(cleanup);
   }
 }

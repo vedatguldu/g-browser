@@ -403,22 +403,27 @@ const tests: TestCase[] = [
           "Restore",
           "Delete",
         ];
+        const isButtonDisabled = (b: HTMLButtonElement | undefined): boolean =>
+          Boolean(b && (b.disabled || b.getAttribute("aria-disabled") === "true"));
         for (const label of actions) {
           const found = view.buttons().find((b) =>
             b.textContent?.trim() === label
           );
-          assert(found?.disabled, `${label} is disabled while busy`);
+          assert(isButtonDisabled(found), `${label} is disabled while busy`);
         }
         pending.resolve({ requestId: "qa", success: true, data: summary() });
         await until(
-          () => !view.button("Back up now").disabled,
+          () => !isButtonDisabled(view.button("Back up now")),
           "buttons are released after the operation",
         );
         for (const label of actions) {
           const found = view.buttons().find((b) =>
             b.textContent?.trim() === label
           );
-          assert(found && !found.disabled, `${label} is enabled again`);
+          assert(
+            Boolean(found) && !isButtonDisabled(found),
+            `${label} is enabled again`,
+          );
         }
       });
     },

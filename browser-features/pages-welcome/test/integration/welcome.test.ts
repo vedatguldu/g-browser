@@ -39,7 +39,7 @@ async function finishStep() {
       const actions = [...document.querySelectorAll<HTMLButtonElement>(
         "#welcome-content button",
       )];
-      return ["Set as Default Browser", "Start using Floorp"].every((label) =>
+      return ["Set as Default Browser", "Start using G-Browser"].every((label) =>
         actions.some((action) => action.textContent?.trim() === label)
       );
     },

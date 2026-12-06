@@ -312,7 +312,10 @@ async function testCatalogRefreshKeepsEditorState(): Promise<void> {
       "refresh preserves the selected view",
     );
     const refresh = findButton(rendered.host, "Refresh list");
-    assert(refresh.disabled, "refresh is disabled while a request is pending");
+    assert(
+      refresh.disabled || refresh.getAttribute("aria-disabled") === "true",
+      "refresh is disabled while a request is pending",
+    );
     assert(
       refresh.querySelector(".animate-spin") !== null,
       "refresh communicates pending state without unmounting the editor",

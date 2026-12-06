@@ -4,7 +4,6 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { noraComponent, NoraComponentBase } from "../../utils/base.ts";
-import { createRootHMR } from "@nora/solid-xul";
 import { addI18nObserver } from "#i18n/config-browser-chrome.ts";
 import { StyleElement } from "./styleElem.tsx";
 import { BrowserActionUtils } from "../../utils/browser-action.tsx";
@@ -98,46 +97,45 @@ export default class UndoClosedTab extends NoraComponentBase {
       CustomizableUI.AREA_NAVBAR,
       3,
       (aNode: XULElement) => {
-        const tooltip = document?.createXULElement("tooltip") as XULElement;
-        tooltip.id = "undo-closed-tab-tooltip";
-        tooltip.setAttribute("hasbeenopened", "false");
-
-        document?.getElementById("mainPopupSet")?.appendChild(tooltip);
+        const targetDoc = aNode.ownerDocument ?? document;
+        let tooltip = targetDoc?.getElementById(
+          "undo-closed-tab-tooltip",
+        ) as XULElement | null;
+        if (!tooltip && targetDoc) {
+          tooltip = targetDoc.createXULElement("tooltip") as XULElement;
+          tooltip.id = "undo-closed-tab-tooltip";
+          tooltip.setAttribute("hasbeenopened", "false");
+          targetDoc.getElementById("mainPopupSet")?.appendChild(tooltip);
+        }
 
         aNode.setAttribute("tooltip", "undo-closed-tab-tooltip");
 
-        createRootHMR(
-          () => {
-            const getTexts = (): UndoClosedTabTexts => ({
-              buttonLabel: i18next.t("undo-closed-tab.label", {
-                defaultValue: defaultTexts.buttonLabel,
-              }),
-              tooltipText: i18next.t("undo-closed-tab.tooltiptext", {
-                shortcut: defaultShortcut,
-                defaultValue: defaultTexts.tooltipText,
-              }),
-            });
+        const getTexts = (): UndoClosedTabTexts => ({
+          buttonLabel: i18next.t("undo-closed-tab.label", {
+            defaultValue: defaultTexts.buttonLabel,
+          }),
+          tooltipText: i18next.t("undo-closed-tab.tooltiptext", {
+            shortcut: defaultShortcut,
+            defaultValue: defaultTexts.tooltipText,
+          }),
+        });
 
-            const [texts, setTexts] =
-              createSignal<UndoClosedTabTexts>(getTexts());
+        const [texts, setTexts] = createSignal<UndoClosedTabTexts>(getTexts());
 
-            const applyTexts = (t: UndoClosedTabTexts) => {
-              aNode.setAttribute("role", "button");
-              aNode.setAttribute("label", t.buttonLabel);
-              aNode.setAttribute("aria-label", t.buttonLabel);
-              tooltip.setAttribute("label", t.tooltipText);
-            };
+        const applyTexts = (t: UndoClosedTabTexts) => {
+          aNode.setAttribute("role", "button");
+          aNode.setAttribute("label", t.buttonLabel);
+          aNode.setAttribute("aria-label", t.buttonLabel);
+          tooltip?.setAttribute("label", t.tooltipText);
+        };
 
-            applyTexts(texts());
+        applyTexts(texts());
 
-            addI18nObserver(() => {
-              const updated = getTexts();
-              setTexts(updated);
-              applyTexts(updated);
-            });
-          },
-          import.meta.hot,
-        );
+        addI18nObserver(() => {
+          const updated = getTexts();
+          setTexts(updated);
+          applyTexts(updated);
+        });
       },
     );
   }

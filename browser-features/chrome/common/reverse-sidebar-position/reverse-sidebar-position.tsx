@@ -44,7 +44,6 @@ export class ReverseSidebarPosition {
   private StyleElement = () => {
     return <style>{iconStyle}</style>;
   };
-  private updateButtonState: (() => void) | null = null;
 
   constructor() {
     BrowserActionUtils.createToolbarClickActionButton(
@@ -64,7 +63,23 @@ export class ReverseSidebarPosition {
                 defaultValue: "Sidebar moved to left side",
               });
           announceA11y(announcement);
-          this.updateButtonState?.();
+          const activeBtn = Services.wm
+            ?.getMostRecentWindow?.("navigator:browser")
+            ?.document?.getElementById("sidebar-reverse-position-toolbar") as
+            | XULElement
+            | null;
+          if (activeBtn) {
+            const label = isRight
+              ? i18next.t("reverseSidebar.moveToLeft", {
+                  defaultValue: "Move sidebar to left",
+                })
+              : i18next.t("reverseSidebar.moveToRight", {
+                  defaultValue: "Move sidebar to right",
+                });
+            activeBtn.setAttribute("aria-pressed", isRight ? "true" : "false");
+            activeBtn.setAttribute("label", label);
+            activeBtn.setAttribute("aria-label", label);
+          }
         } catch (error) {
           console.error(
             "[reverse-sidebar-position] Failed to reverse position status message:",
@@ -97,7 +112,6 @@ export class ReverseSidebarPosition {
           aNode.setAttribute("tooltiptext", tooltip);
         };
 
-        this.updateButtonState = updateLabels;
         updateLabels();
         addI18nObserver(updateLabels);
 

@@ -99,7 +99,15 @@ export namespace BrowserActionUtils {
           aNode.setAttribute("aria-label", finalLabel);
           aNode.setAttribute("label", finalLabel);
           aNode.setAttribute("tooltiptext", finalTooltip);
-          onCreatedFunc?.(aNode);
+          if (onCreatedFunc) {
+            createRoot((dispose) => {
+              const targetWin = aNode.ownerDocument?.defaultView;
+              if (targetWin && typeof targetWin.addEventListener === "function") {
+                targetWin.addEventListener("unload", dispose, { once: true });
+              }
+              onCreatedFunc(aNode);
+            });
+          }
         },
         defaultArea: area ?? undefined,
       });
@@ -195,7 +203,13 @@ export namespace BrowserActionUtils {
           aNode.setAttribute("aria-label", finalLabel);
           aNode.setAttribute("label", finalLabel);
           aNode.setAttribute("tooltiptext", finalTooltip);
-          createRoot(() => onCreatedFunc?.(aNode), owner);
+          createRoot((dispose) => {
+            const targetWin = aNode.ownerDocument?.defaultView;
+            if (targetWin && typeof targetWin.addEventListener === "function") {
+              targetWin.addEventListener("unload", dispose, { once: true });
+            }
+            onCreatedFunc?.(aNode);
+          });
         },
         onViewShowing: (event: Event) => {
           createRoot(() => onViewShowingFunc?.(event), owner);

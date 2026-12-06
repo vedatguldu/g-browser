@@ -254,6 +254,12 @@ class i18nUtils {
     return this._translationProvider;
   }
 
+  public unregisterTranslationProvider(provider: TranslationProvider): void {
+    if (this._translationProvider === provider) {
+      this._translationProvider = null;
+    }
+  }
+
   /**
    * Await provider initialization if present; resolves quickly if no provider
    * or no initialization promise is exposed.

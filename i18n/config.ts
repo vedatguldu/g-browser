@@ -72,7 +72,7 @@ export function initI18N(namespace: string[], defaultNamespace: string) {
     // module imports. This is a best-effort registration; callers should
     // gracefully handle absence of a provider.
     try {
-      I18nUtils.registerTranslationProvider?.({
+      const provider = {
         t: i18next.t.bind(i18next),
         isInitializedPromise: i18nInitializedPromise!,
         changeLanguage: (lng: string) => {
@@ -87,7 +87,17 @@ export function initI18N(namespace: string[], defaultNamespace: string) {
           }
         },
         getI18next: () => i18next,
-      });
+      };
+      I18nUtils.registerTranslationProvider?.(provider);
+      if (typeof globalThis.addEventListener === "function") {
+        globalThis.addEventListener(
+          "unload",
+          () => {
+            I18nUtils.unregisterTranslationProvider?.(provider);
+          },
+          { once: true },
+        );
+      }
     } catch (e) {
       // Keep initialization robust: don't throw if registration fails.
       console?.error?.(
@@ -102,7 +112,7 @@ const [lang, setLang] = createRootHMR(
   import.meta.hot,
 );
 
-I18nUtils.addLocaleChangeListener(async (newLocale: string) => {
+const onLocaleChange = async (newLocale: string) => {
   if (!i18nInitializedPromise) {
     pendingLocale = newLocale;
     return;
@@ -117,7 +127,18 @@ I18nUtils.addLocaleChangeListener(async (newLocale: string) => {
 
   await i18next.changeLanguage(newLocale);
   setLang(newLocale);
-});
+};
+
+I18nUtils.addLocaleChangeListener(onLocaleChange);
+if (typeof globalThis.addEventListener === "function") {
+  globalThis.addEventListener(
+    "unload",
+    () => {
+      I18nUtils.removeLocaleChangeListener?.(onLocaleChange);
+    },
+    { once: true },
+  );
+}
 
 /**
  * @param observer

@@ -156,8 +156,10 @@ export class WorkspacesToolbarButton {
       const fullWorkspaceLabel = cleanWorkspaceName ? `${workspacesHeader}: ${cleanWorkspaceName}` : workspacesHeader;
 
       xulElement.setAttribute("role", "button");
-      xulElement.setAttribute("aria-label", fullWorkspaceLabel);
-      xulElement.setAttribute("tooltiptext", fullWorkspaceLabel);
+      if (!xulElement.hasAttribute("data-workspace-sync")) {
+        xulElement.setAttribute("aria-label", fullWorkspaceLabel);
+        xulElement.setAttribute("tooltiptext", fullWorkspaceLabel);
+      }
 
       if (configStore.showWorkspaceNameOnToolbar) {
         xulElement.setAttribute("label", cleanWorkspaceName);

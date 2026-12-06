@@ -280,7 +280,7 @@
 
   &[data-selected="true"],
   &[aria-selected="true"] {
-    background-color: var(--accent-color, #0061e0) !important;
+    background-color: var(--focus-outline-color, #0061e0) !important;
     color: #ffffff !important;
     box-shadow: 0 0 4px rgba(0, 0, 0, 0.4);
     outline: 2px solid Highlight !important;

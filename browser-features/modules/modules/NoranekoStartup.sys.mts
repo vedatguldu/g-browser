@@ -239,11 +239,6 @@ NOTE: You can use the userContent.css file without change preferences (about:con
 }
 
 async function isResourceAvailable(url: string): Promise<boolean> {
-  // In packaged builds, registered chrome:// resources are always locally available.
-  // Skipping async fetch() avoids latency and network stack overhead at startup.
-  if (isMainBrowser && url.startsWith("chrome://")) {
-    return true;
-  }
   try {
     const response = await fetch(url);
     return response.ok;

@@ -3,13 +3,36 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { onCleanup } from "solid-js";
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
+
+const SANITIZE_TAGS = new Set([
+  "menu",
+  "menuitem",
+  "toolbarbutton",
+  "panelview",
+  "label",
+  "description",
+  "button",
+  "h1",
+  "h2",
+  "h3",
+]);
 
 @noraComponent(import.meta.hot)
 export default class BrandEnforcer extends NoraComponentBase {
   init() {
     const doc = typeof document !== "undefined" ? document : null;
     if (!doc) return;
+
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+    const schedule = (fn: () => void, ms: number) => {
+      const id = setTimeout(() => {
+        timers.delete(id);
+        fn();
+      }, ms);
+      timers.add(id);
+    };
 
     const sanitizeBrandText = (value: string): string => {
       if (!value) return value;
@@ -101,7 +124,7 @@ export default class BrandEnforcer extends NoraComponentBase {
           sanitizeElementAttributes(rootNode);
         }
         const candidates = rootNode.querySelectorAll(
-          "menu, menuitem, toolbarbutton, panelview, label, description, button, h1, h2, h3, [label], [aria-label], [tooltiptext], [data-l10n-id='menu-about'], #aboutName",
+          "menu, menuitem, toolbarbutton, panelview, label, description, button, h1, h2, h3, [data-l10n-id='menu-about'], #aboutName",
         );
         for (const el of candidates) {
           sanitizeElementAttributes(el);
@@ -111,8 +134,21 @@ export default class BrandEnforcer extends NoraComponentBase {
       }
     };
 
+    const isPwaWindow = (): boolean => {
+      const root = doc.documentElement;
+      if (!root) return false;
+      const winClass = root.getAttribute("windowclass") || "";
+      const winType = root.getAttribute("windowtype") || "";
+      return (
+        root.hasAttribute("taskbartab") ||
+        winClass.startsWith("floorp-") ||
+        (winType !== "" && winType !== "navigator:browser")
+      );
+    };
+
     const sanitizeTitle = () => {
       try {
+        if (isPwaWindow()) return;
         const root = doc.documentElement;
         if (root) {
           if (root.getAttribute("titlemodifier") !== "G-Browser") {
@@ -141,13 +177,14 @@ export default class BrandEnforcer extends NoraComponentBase {
     // Initial full pass
     sanitizeTitle();
     sanitizeSubtree(doc);
-    setTimeout(() => sanitizeSubtree(doc), 300);
-    setTimeout(() => sanitizeSubtree(doc), 1500);
+    schedule(() => sanitizeSubtree(doc), 300);
+    schedule(() => sanitizeSubtree(doc), 1500);
 
     // Observe document <title> changes
+    let titleObserver: MutationObserver | null = null;
     const titleEl = doc.querySelector("title");
     if (titleEl) {
-      const titleObserver = new MutationObserver(() => sanitizeTitle());
+      titleObserver = new MutationObserver(() => sanitizeTitle());
       titleObserver.observe(titleEl, {
         childList: true,
         characterData: true,
@@ -164,46 +201,61 @@ export default class BrandEnforcer extends NoraComponentBase {
         sanitizeSubtree(doc);
       }
     };
+    const onMenuBarActive = () => sanitizeSubtree(doc);
 
     doc.addEventListener("popupshowing", onPopupOrViewShowing, true);
     doc.addEventListener("popupshown", onPopupOrViewShowing, true);
     doc.addEventListener("ViewShowing", onPopupOrViewShowing, true);
-    doc.addEventListener("DOMMenuBarActive", () => sanitizeSubtree(doc), true);
+    doc.addEventListener("DOMMenuBarActive", onMenuBarActive, true);
 
-    // Observe attribute mutations on menus and menuitems (e.g. when Fluent L10n resolves asynchronously)
+    // Observe attribute mutations on chrome UI controls (avoid heavy childList subtree walks)
+    let domObserver: MutationObserver | null = null;
     if (doc.documentElement) {
-      const domObserver = new MutationObserver((mutations) => {
+      domObserver = new MutationObserver((mutations) => {
         for (const m of mutations) {
           if (m.type === "attributes" && m.target instanceof Element) {
-            sanitizeElementAttributes(m.target);
-          } else if (m.type === "childList" && m.addedNodes.length > 0) {
-            for (const node of m.addedNodes) {
-              if (node instanceof Element) {
-                sanitizeSubtree(node);
-              }
+            const tag = m.target.localName?.toLowerCase() || "";
+            if (SANITIZE_TAGS.has(tag) || m.target.id === "aboutName" || m.target.id === "appMenu_aboutName") {
+              sanitizeElementAttributes(m.target);
             }
           }
         }
       });
       domObserver.observe(doc.documentElement, {
         subtree: true,
-        childList: true,
         attributes: true,
         attributeFilter: ["label", "aria-label", "tooltiptext", "title"],
       });
     }
 
     // Hook tab selection
+    const onTabSelect = () => {
+      schedule(sanitizeTitle, 20);
+      schedule(sanitizeTitle, 100);
+    };
+    let tabContainer: EventTarget | null = null;
     try {
       const gBrowser = (
         globalThis as unknown as { gBrowser?: { tabContainer?: EventTarget } }
       ).gBrowser;
-      gBrowser?.tabContainer?.addEventListener("TabSelect", () => {
-        setTimeout(sanitizeTitle, 20);
-        setTimeout(sanitizeTitle, 100);
-      });
+      tabContainer = gBrowser?.tabContainer ?? null;
+      tabContainer?.addEventListener("TabSelect", onTabSelect);
     } catch (error) {
       console.debug("[BrandEnforcer] TabSelect listener skipped:", error);
     }
+
+    onCleanup(() => {
+      for (const id of timers) {
+        clearTimeout(id);
+      }
+      timers.clear();
+      titleObserver?.disconnect();
+      domObserver?.disconnect();
+      doc.removeEventListener("popupshowing", onPopupOrViewShowing, true);
+      doc.removeEventListener("popupshown", onPopupOrViewShowing, true);
+      doc.removeEventListener("ViewShowing", onPopupOrViewShowing, true);
+      doc.removeEventListener("DOMMenuBarActive", onMenuBarActive, true);
+      tabContainer?.removeEventListener("TabSelect", onTabSelect);
+    });
   }
 }

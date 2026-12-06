@@ -87,8 +87,8 @@ jobs:
         id: prepare
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SYNC_UPSTREAM: ${{ inputs.sync_upstream == false && 'false' || 'true' }}
-          FORCE_RELEASE: ${{ inputs.force_release == true && 'true' || 'false' }}
+          SYNC_UPSTREAM: ${{ github.event_name == 'schedule' && 'true' || (inputs.sync_upstream == false && 'false' || 'true') }}
+          FORCE_RELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.force_release == true && 'true' || 'false' }}
           QT_QPA_PLATFORM: offscreen
         run: |
           set -euo pipefail

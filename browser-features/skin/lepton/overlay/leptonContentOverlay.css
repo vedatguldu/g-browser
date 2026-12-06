@@ -72,3 +72,14 @@
     }
   }
 }
+
+/* G-Browser WCAG 2.2 High Contrast Mode compliance for vendored leptonContent.css */
+@-moz-document url-prefix("about:") {
+  @media (forced-colors: active) {
+    :root,
+    body,
+    * {
+      forced-color-adjust: auto;
+    }
+  }
+}

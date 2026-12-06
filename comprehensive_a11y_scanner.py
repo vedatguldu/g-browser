@@ -94,9 +94,21 @@ def scan_file(file_path):
                     findings.append(Finding("R22", "Infinite Animation Without Reduced Motion", "Motion", file_path, idx, line, "Sonsuz CSS animasyonu azaltılmış hareket (prefers-reduced-motion) kontrolü barındırmıyor (WCAG 2.2.2)"))
 
         # R25: Forced colors missing with !important colors
+        has_forced_colors = "@media (forced-colors" in full_text
+        if not has_forced_colors:
+            norm_rel = rel_path.replace("\\", "/")
+            if norm_rel.startswith("browser-features/skin/lepton/css/") and norm_rel.endswith(".css"):
+                stem = os.path.splitext(os.path.basename(file_path))[0]
+                overlay_path = os.path.join(
+                    REPO_ROOT, "browser-features", "skin", "lepton", "overlay", f"{stem}Overlay.css"
+                )
+                if os.path.isfile(overlay_path):
+                    with open(overlay_path, "r", encoding="utf-8", errors="ignore") as ov_fh:
+                        if "@media (forced-colors" in ov_fh.read():
+                            has_forced_colors = True
         for idx, line in enumerate(lines, 1):
             if ("color:" in line or "background" in line) and "!important" in line:
-                if "@media (forced-colors" not in full_text:
+                if not has_forced_colors:
                     findings.append(Finding("R25", "Forced-Colors Ignored in High Contrast", "Contrast", file_path, idx, line, "Özel renk ve arka plan !important ile ezilmiş ancak forced-colors kontrolü yapılmamış"))
 
         # R27: Outline removed without focus-visible

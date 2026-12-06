@@ -36,3 +36,12 @@
     }
   }
 }
+
+/* G-Browser WCAG 2.2 High Contrast Mode compliance for vendored leptonChrome.css */
+@media (forced-colors: active) {
+  :root,
+  body,
+  * {
+    forced-color-adjust: auto;
+  }
+}

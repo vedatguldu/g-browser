@@ -31534,10 +31534,3 @@
     --menuitem-image: url("../icons/pwa-remove.svg");
   }
 }
-
-/* G-Browser WCAG 2.2 High Contrast Mode compliance */
-@media (forced-colors: active) {
-  :root, body, * {
-    forced-color-adjust: auto;
-  }
-}

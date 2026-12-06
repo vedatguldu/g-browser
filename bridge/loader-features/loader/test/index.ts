@@ -181,9 +181,6 @@ function browserWindows(): Array<Record<string, unknown>> {
 
 async function restorePrimaryBrowserWindow(): Promise<void> {
   const primaryWindow = globalThis as Record<string, unknown>;
-  const hadExtraWindows = browserWindows().some((browserWindow) =>
-    !Object.is(browserWindow, primaryWindow) && !browserWindow.closed
-  );
   for (const browserWindow of browserWindows()) {
     if (Object.is(browserWindow, primaryWindow) || browserWindow.closed) {
       continue;
@@ -211,17 +208,6 @@ async function restorePrimaryBrowserWindow(): Promise<void> {
     )
   ) {
     await new Promise((resolve) => setTimeout(resolve, 25));
-  }
-
-  if (hadExtraWindows) {
-    try {
-      const obs = (globalThis as Record<string, unknown>).Services as
-        | { obs?: { notifyObservers?: (s: unknown, t: string, d: string) => void } }
-        | undefined;
-      obs?.obs?.notifyObservers?.(null, "memory-pressure", "heap-minimize");
-    } catch {
-      // Best-effort GC/CC reclamation after closing test windows.
-    }
   }
 }
 
@@ -981,16 +967,6 @@ export default async function runBrowserTests(packaged = false): Promise<void> {
       const result = await runSingleTest(file, loader);
       await restorePrimaryBrowserWindow();
       results.push(result);
-      if (results.length % 25 === 0) {
-        try {
-          const obs = (globalThis as Record<string, unknown>).Services as
-            | { obs?: { notifyObservers?: (s: unknown, t: string, d: string) => void } }
-            | undefined;
-          obs?.obs?.notifyObservers?.(null, "memory-pressure", "heap-minimize");
-        } catch {
-          // Best-effort periodic GC/CC between test batches.
-        }
-      }
       publishRunState({ status: "running", results, discoveredFiles });
 
       if (result.ok) {
@@ -1041,13 +1017,12 @@ export default async function runBrowserTests(packaged = false): Promise<void> {
     setTimeout(() => clearInterval(keepaliveId), 600_000);
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
-    const stack = e instanceof Error && e.stack ? `\n${e.stack}` : "";
-    console.error(`[nora@test] Fatal error: ${msg}${stack}`);
+    console.error(`[nora@test] Fatal error: ${msg}`);
     publishRunState({
       status: "error",
       results,
       discoveredFiles,
-      error: `${msg}${stack}`,
+      error: msg,
     });
   }
 }

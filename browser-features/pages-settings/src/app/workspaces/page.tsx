@@ -146,7 +146,6 @@ export default function Page() {
               {t("workspaces.workspaces")}
             </legend>
             <BasicSettings />
-            {/* <BackupSettings /> */}
           </fieldset>
         </form>
       </FormProvider>

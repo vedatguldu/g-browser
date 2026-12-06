@@ -187,6 +187,7 @@ Deno.test("isolated browser process clears inherited secrets and cleans its prof
     environment: {
       FLOORP_FXA_TEST_SECRET: "must-not-reach-browser",
       HOME: "/private/tmp/floorp-home",
+      MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "0",
       PATH: "/usr/bin:/bin",
     },
     processControl: mockProcessControl(),
@@ -765,9 +766,11 @@ for (
         binaryPath: "/mock/floorp",
         profilePath: "/mock/profile",
         marionette,
+        env: { FLOORP_LAUNCH_CHILD_SENTINEL: "child" },
       });
       assertEquals(captured?.env?.MOZ_REMOTE_ALLOW_SYSTEM_ACCESS, expected);
       assertEquals(captured?.env?.FLOORP_LAUNCH_TEST_SENTINEL, "inherited");
+      assertEquals(captured?.env?.FLOORP_LAUNCH_CHILD_SENTINEL, "child");
       assertEquals(parentEnvironment.MOZ_REMOTE_ALLOW_SYSTEM_ACCESS, "0");
     } finally {
       Object.defineProperty(Deno, "Command", descriptor);

@@ -20,6 +20,7 @@ import {
   WORKSPACE_LAST_SHOW_ID,
   WORKSPACE_PENDING_EXIT_PREF_NAME,
   WORKSPACE_TAB_ATTRIBUTION_ID,
+  WORKSPACE_TAB_MOVED_EVENT,
 } from "./utils/workspaces-static-names.ts";
 import { configStore, enabled } from "./data/config.ts";
 import type { WorkspaceIcons } from "./utils/workspace-icons.ts";
@@ -66,6 +67,7 @@ export class WorkspacesTabManager {
             this.boundHandleTabClose as EventListener,
           );
           globalThis.addEventListener("TabOpen", this.boundHandleTabOpen);
+          globalThis.addEventListener("TabShow", this.handleTabShow);
         })
         .catch((error: Error) => {
           console.error("Error waiting for windows restore:", error);
@@ -75,6 +77,7 @@ export class WorkspacesTabManager {
             this.boundHandleTabClose as EventListener,
           );
           globalThis.addEventListener("TabOpen", this.boundHandleTabOpen);
+          globalThis.addEventListener("TabShow", this.handleTabShow);
         });
     };
 
@@ -155,34 +158,34 @@ export class WorkspacesTabManager {
       );
     }
 
-    let maybeSelectedWorkspace = this.getWorkspaceIdFromAttribute(
-      globalThis.gBrowser.selectedTab as XULElement,
-    );
-
-    if (!maybeSelectedWorkspace) {
-      maybeSelectedWorkspace = this.getMaybeSelectedWorkspacebyVisibleTabs();
-    }
-    if (maybeSelectedWorkspace) {
-      this.changeWorkspace(maybeSelectedWorkspace);
-    } else {
+    const selectedTab = globalThis.gBrowser.selectedTab as XULElement | null;
+    const selectedWorkspace = selectedTab &&
+      this.getWorkspaceIdFromAttribute(selectedTab);
+    let workspaceId = selectedWorkspace ??
+      this.getMaybeSelectedWorkspacebyVisibleTabs();
+    if (!workspaceId) {
       try {
-        const defaultWorkspaceId = this.dataManagerCtx.getDefaultWorkspaceID();
-        this.changeWorkspace(defaultWorkspaceId);
+        workspaceId = this.dataManagerCtx.getDefaultWorkspaceID();
       } catch (e) {
-        console.error("Failed to change workspace status message:", e);
+        console.error("Failed to get the default workspace:", e);
         // Fallback: create default workspace when store is empty or invalid
         try {
-          const createdId = this.dataManagerCtx.createWorkspace("Workspace");
-          this.dataManagerCtx.setDefaultWorkspace(createdId);
-          this.changeWorkspace(createdId);
+          workspaceId = this.dataManagerCtx.createWorkspace("Workspace");
+          this.dataManagerCtx.setDefaultWorkspace(workspaceId);
         } catch (createErr) {
-          console.error(
-            "Failed to create and switch to default workspace status message:",
-            createErr,
-          );
+          console.error("Failed to create the default workspace:", createErr);
+          return;
         }
       }
     }
+
+    // Firefox can adopt tabs before Workspaces initializes in the new window.
+    // Attribute the selected tab before switching so we keep Firefox's
+    // selection and leave the other adopted tabs pending.
+    if (selectedTab && !selectedWorkspace) {
+      this.setWorkspaceIdToAttribute(selectedTab, workspaceId);
+    }
+    this.changeWorkspace(workspaceId);
   }
 
   private boundHandleTabClose: (event: TabEvent) => void;
@@ -194,6 +197,7 @@ export class WorkspacesTabManager {
       this.boundHandleTabClose as EventListener,
     );
     globalThis.removeEventListener("TabOpen", this.boundHandleTabOpen);
+    globalThis.removeEventListener("TabShow", this.handleTabShow);
   }
 
   private handleTabClose = (event: TabEvent) => {
@@ -382,6 +386,25 @@ export class WorkspacesTabManager {
     }
   };
 
+  private handleTabShow = (event: Event) => {
+    const tab = event.target as XULElement;
+    if (!enabled() || tab.hasAttribute(WORKSPACE_TAB_ATTRIBUTION_ID)) {
+      return;
+    }
+    // A hidden restored tab may have no workspace until Firefox reveals it.
+    this.setWorkspaceIdToAttribute(
+      tab,
+      this.dataManagerCtx.getSelectedWorkspaceID(),
+    );
+
+    // Firefox has revealed the tab. Clear the workspace visibility override
+    // on its containers so the native group and split visibility can apply.
+    tab.closest<HTMLElement>("tab-group")?.style.removeProperty("display");
+    tab.closest<HTMLElement>("tab-split-view-wrapper")?.style.removeProperty(
+      "display",
+    );
+  };
+
   public updateTabsVisibility() {
     const currentWorkspaceId = this.dataManagerCtx.getSelectedWorkspaceID();
     const selectedTab = globalThis.gBrowser.selectedTab;
@@ -413,6 +436,10 @@ export class WorkspacesTabManager {
       // Set workspaceId if workspaceId is null
       const workspaceId = this.getWorkspaceIdFromAttribute(tab);
       if (!workspaceId) {
+        if (
+          tab.hasAttribute("hidden") &&
+          !tab.getAttribute(WORKSPACE_TAB_ATTRIBUTION_ID)
+        ) continue;
         this.setWorkspaceIdToAttribute(tab, currentWorkspaceId);
       }
 
@@ -547,10 +574,27 @@ export class WorkspacesTabManager {
       return hasOriginUserContextId(browser, expectedUserContextId);
     } catch (error) {
       console.error(
-        "[WorkspacesTabManager] Failed to inspect tab origin attributes status message",
+        "[WorkspacesTabManager] Failed to inspect tab origin attributes",
         error,
       );
       return false;
+    }
+  }
+
+  /**
+   * Runs `fn` with the workspace-empty tab-close logic suppressed.
+   *
+   * Closing the last tab of the current workspace normally creates a
+   * replacement tab or closes the window. Restore and cleanup paths remove tabs
+   * in bulk and must not trigger that.
+   */
+  public runWithTabCloseSuppressed<T>(fn: () => T): T {
+    const wasSuppressing = this.suppressTabCloseHandling;
+    this.suppressTabCloseHandling = true;
+    try {
+      return fn();
+    } finally {
+      this.suppressTabCloseHandling = wasSuppressing;
     }
   }
 
@@ -610,7 +654,7 @@ export class WorkspacesTabManager {
         try {
           globalThis.gBrowser.removeTab(tabsToRemove[i]);
         } catch (e) {
-          console.error("Error removing tab status message:", e);
+          console.error("Error removing tab:", e);
         }
       }
     } finally {
@@ -759,7 +803,7 @@ export class WorkspacesTabManager {
       this.dataManagerCtx.setCurrentWorkspaceID(workspaceId);
       this.updateTabsVisibility();
     } catch (e) {
-      console.error("Failed to change workspace status message:", e);
+      console.error("Failed to change workspace:", e);
 
       try {
         const defaultId = this.dataManagerCtx.getDefaultWorkspaceID();
@@ -774,7 +818,7 @@ export class WorkspacesTabManager {
           this.updateTabsVisibility();
         }
       } catch (innerError) {
-        console.error("Critical error handling workspace change status message:", innerError);
+        console.error("Critical error handling workspace change:", innerError);
 
         try {
           console.debug("gBrowser.addTab called in changeWorkspace");
@@ -785,7 +829,7 @@ export class WorkspacesTabManager {
           });
           globalThis.gBrowser.selectedTab = newTab;
         } catch (finalError) {
-          console.error("Fatal error creating new tab status message:", finalError);
+          console.error("Fatal error creating new tab:", finalError);
         }
       }
     }
@@ -809,7 +853,7 @@ export class WorkspacesTabManager {
         this.moveTabToWorkspace(workspaceId, tab);
         globalThis.gBrowser.selectedTab = tab;
       } catch (e) {
-        console.error("Failed to create tab for workspace status message:", e);
+        console.error("Failed to create tab for workspace:", e);
         const defaultWorkspaceId = this.dataManagerCtx.getDefaultWorkspaceID();
         if (defaultWorkspaceId !== workspaceId) {
           this.changeWorkspace(defaultWorkspaceId);
@@ -845,7 +889,10 @@ export class WorkspacesTabManager {
       >
     ) {
       if (!tab) continue;
-      if (!tab.hasAttribute(WORKSPACE_TAB_ATTRIBUTION_ID)) {
+      if (
+        !tab.hasAttribute("hidden") &&
+        !tab.hasAttribute(WORKSPACE_TAB_ATTRIBUTION_ID)
+      ) {
         return tab;
       }
     }
@@ -859,6 +906,13 @@ export class WorkspacesTabManager {
   moveTabToWorkspace(workspaceId: TWorkspaceID, tab: XULElement) {
     const oldWorkspaceId = this.getWorkspaceIdFromAttribute(tab);
     this.setWorkspaceIdToAttribute(tab, workspaceId);
+    if (oldWorkspaceId && oldWorkspaceId !== workspaceId) {
+      globalThis.dispatchEvent(
+        new CustomEvent(WORKSPACE_TAB_MOVED_EVENT, {
+          detail: { tab, fromWorkspaceId: oldWorkspaceId },
+        }),
+      );
+    }
 
     if (tab === globalThis.gBrowser.selectedTab && oldWorkspaceId) {
       const oldWorkspaceTabs = Array.from(

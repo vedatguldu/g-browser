@@ -2611,10 +2611,15 @@ menuitem.privatetab-icon {
   --menuitem-image: url("../icons/pwa-remove.svg");
 }
 
+/* Floorp: Gecko's paste confirmation menu */
+#clipboardReadPasteMenuItem {
+  --menuitem-image: url("../icons/edit-paste.svg");
+}
+
+/* G-Browser WCAG 2.2 High Contrast Mode compliance */
 @media (forced-colors: active) {
-  /* High contrast mode support: preserve system menu borders and colors */
-  menupopup menu,
-  menupopup menuitem {
+  menupopup menuitem,
+  menupopup menu {
     forced-color-adjust: auto;
   }
 }

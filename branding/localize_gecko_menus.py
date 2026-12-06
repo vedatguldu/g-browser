@@ -793,18 +793,27 @@ def apply_menus_to_directory(base_l10n: Path):
 
 
 def localize_menus():
-    targets = [
-        PACKAGE_DIR / "browser" / "localization" / "en-US" / "browser",
-        Path(os.path.expandvars(r"%LOCALAPPDATA%\Programs\G-Browser\browser\localization\en-US\browser")),
-        Path(os.path.expandvars(r"%LOCALAPPDATA%\Programs\Floorp\browser\localization\en-US\browser")),
+    app_roots = [
+        PACKAGE_DIR,
+        Path(os.path.expandvars(r"%LOCALAPPDATA%\Programs\G-Browser")),
+        Path(os.path.expandvars(r"%LOCALAPPDATA%\Programs\Floorp")),
     ]
-    for target in targets:
-        if target.exists():
-            apply_menus_to_directory(target)
+    for root in app_roots:
+        if not root.exists():
+            continue
+        en_target = root / "browser" / "localization" / "en-US" / "browser"
+        if en_target.exists():
+            apply_menus_to_directory(en_target)
+
+        # Also create and populate native 'tr' locale folder so 'tr' locale requests immediately resolve G-Browser
+        tr_target = root / "browser" / "localization" / "tr" / "browser"
+        tr_target.mkdir(parents=True, exist_ok=True)
+        apply_menus_to_directory(tr_target)
 
 
 if __name__ == "__main__":
     print("[branding] Localizing Gecko Alt menus and application menu (TR + EN/Intl)...")
     localize_menus()
     print("[branding] Menu localization complete.")
+
 

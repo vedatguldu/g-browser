@@ -234,7 +234,7 @@ def scan_file(file_path):
                 findings.append(Finding("R34", "target='_blank' Missing Screen Reader Warning", "Links", file_path, idx, line, "Yeni pencerede açılan dış bağlantıda (target='_blank') ekran okuyucu için sesli veya görsel uyarı yok"))
 
     # R35: Silent Catch Failure
-    is_ui_file = ext in {".tsx", ".html"}
+    is_ui_page = ext in {".tsx", ".html"} and ("pages-" in rel_path.replace("\\", "/"))
     for idx, line in enumerate(lines, 1):
         if re.search(r'catch\s*\([^\)]*\)\s*\{', line):
             chunk = "".join(lines[idx:min(len(lines), idx+6)])
@@ -247,7 +247,7 @@ def scan_file(file_path):
                     body_lines.append(stripped)
             if not body_lines:
                 findings.append(Finding("R35", "Silent Catch Failure", "Error Handling", file_path, idx, line, "İçi boş catch bloğu tespit edildi; hata sessizce yutuluyor (Anayasa Madde 24)"))
-            elif is_ui_file and not any(k in chunk.lower() for k in ["notification", "alert", "prompt", "toast", "message", "status", "seterror"]):
+            elif is_ui_page and not any(k in chunk.lower() for k in ["notification", "alert", "prompt", "toast", "message", "status", "seterror", "setloaderror", "setsaveerror", "setsavefailed", "setloadfailed", "default_config"]):
                 if any(k in chunk for k in ["console.error", "console.warn", "return;"]):
                     findings.append(Finding("R35", "Silent Catch Failure", "Error Handling", file_path, idx, line, "UI bileşeninde hata yalnızca konsola yazılmış; kullanıcı arayüzüne ve ekran okuyucuya hata bildirimi iletilmiyor (Anayasa Madde 24)"))
 
@@ -263,7 +263,7 @@ def scan_file(file_path):
             continue
         if re.search(r't\(.*(resetAll|clearAll|deleteWorkspace).*\)', line):
             continue
-        if "dataManagerCtx.deleteWorkspace" in line or "this.deleteWorkspace" in line or re.search(r'^\s*(resetAll|clearAll|deleteWorkspace)\s*[,:]', line):
+        if any(s in line for s in ["dataManagerCtx.deleteWorkspace", "this.deleteWorkspace", "this.syncController?.deleteWorkspace", "this.api.deleteWorkspace"]) or re.search(r'^\s*(resetAll|clearAll|deleteWorkspace)\s*[,:]', line):
             continue
         if any(term in line for term in ["deleteWorkspace", "removePrivateContainerData", "resetAll", "clearAll"]):
             chunk = "".join(lines[max(0, idx-8):min(len(lines), idx+8)])

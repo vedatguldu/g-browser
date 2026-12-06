@@ -1,7 +1,8 @@
+<!DOCTYPE html>
 <html
   id="aboutDialog"
+  lang="tr"
   windowtype="Browser:About"
-  role="dialog"
   data-l10n-id="aboutDialog-title"
 >
   <head>
@@ -9,7 +10,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src chrome: resource:; img-src chrome: resource: data:; object-src 'none'; style-src chrome: resource: 'unsafe-inline'; "
     />
-    <title data-l10n-id="aboutDialog-title"></title>
+    <title data-l10n-id="aboutDialog-title">G-Browser Hakkında</title>
     <link rel="stylesheet" href="chrome://global/skin/global.css" />
     <link rel="stylesheet" href="chrome://browser/content/aboutDialog.css" />
     <link rel="stylesheet" href="chrome://branding/content/aboutDialog.css" />
@@ -30,7 +31,9 @@
     </style>
   </head>
   <body>
-    <div id="root"></div>
+    <main id="root" role="main" aria-label="G-Browser Hakkında">
+      <h1 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">G-Browser Hakkında</h1>
+    </main>
     <script src="chrome://noraneko-pages-aboutdialog/content/main.js"></script>
   </body>
 </html>

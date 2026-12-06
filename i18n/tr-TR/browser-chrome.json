@@ -2,23 +2,6 @@
   "tab-refresh": {
     "reload": "Sekmeyi yenile"
   },
-  "tabA11y": {
-    "sleeping": "Uyutulan sekme (seçildiğinde yeniden yüklenir)",
-    "privateContainer": "Gizli kapsayıcı sekmesi (geçmiş kaydedilmez)",
-    "audioPlaying": "Ses çalıyor",
-    "audioMuted": "Ses kapatıldı",
-    "sharingActive": "Aygıt paylaşımı etkin",
-    "mutedAnnouncement": "Sekme sesi kapatıldı",
-    "unmutedAnnouncement": "Sekme sesi açıldı"
-  },
-  "tabStacks": {
-    "tablist": "Sekme yığını sekmeleri",
-    "closeTab": "{{title}} sekmesini kapat",
-    "reloadTab": "{{title}} sekmesini yenile",
-    "scrollLeft": "Sekmeleri sola kaydır",
-    "scrollRight": "Sekmeleri sağa kaydır",
-    "newTab": "Yığına yeni sekme ekle"
-  },
   "undo-closed-tab": {
     "label": "Son Kapatılan Sekmeyi Aç",
     "tooltiptext": "Son kapatılan sekmeyi yeniden açar {{shortcut}}",
@@ -41,7 +24,8 @@
       "icon": "Simge",
       "edit-title": "Çalışma Alanını Düzenle",
       "save": "Değişiklikleri Kaydet",
-      "cancel": "İptal Et"
+      "cancel": "İptal Et",
+      "unavailable-container": "Kullanılamayan kapsayıcı (Kimlik {{id}})"
     },
     "icons": {
       "article": "Bölüm",
@@ -82,13 +66,30 @@
     "service": {
       "new-workspace": "Yeni Çalışma Alanı ({{count}})"
     },
+    "sync": {
+      "help": "Sync this workspace and its web tabs with your Mozilla Account.",
+      "error-title": "Workspace Sync",
+      "incoming-failed": "Some synced data could not be read. Existing tabs are kept until sync succeeds.",
+      "invalid-workspace": "This workspace could not sync. Use a name and icon of at most 256 characters, then try again. Other workspaces continue syncing.",
+      "deleted-workspace": "This workspace was deleted from Sync. Restore it from an archive or create a new workspace to sync it again.",
+      "indicator-selected": "{{name}} — Included in workspace sync",
+      "indicator-attention": "{{name}} — Workspace sync error: {{error}}",
+      "status-selected": "Included in sync",
+      "status-error": "Sync error",
+      "status-paused": "Sync paused",
+      "indicator-paused": "{{name}} — Workspace sync paused: {{error}}",
+      "engine-disabled": "Workspace sync is turned off. Choose Resume Workspace Sync in the workspace menu to sync your selected workspaces."
+    },
     "context-menu": {
       "move-up": "Bu Çalışma Alanını Yukarı Taşı",
       "move-down": "Bu Çalışma Alanını Aşağı Taşı",
       "delete": "Çalışma Alanını Sil",
-      "delete-confirm": "Bu çalışma alanını silmek istediğinizden emin misiniz?",
       "manage": "Çalışma Alanlarını Yönet",
-      "archive": "Çalışma Alanını Arşivle"
+      "archive": "Çalışma Alanını Arşivle",
+      "sync": "Sync This Workspace and Its Tabs",
+      "sync-paused": "Workspace Sync Needs Attention",
+      "sync-resume": "Resume Workspace Sync",
+      "delete-confirm": "Bu çalışma alanını silmek istediğinizden emin misiniz?"
     },
     "popup": {
       "create-new": "Yeni Çalışma Alanı Oluştur...",
@@ -120,6 +121,37 @@
     },
     "error": {
       "invalidWorkspaceID": "Geçersiz çalışma alanı ID'si (sıralama güncel olmayabilir)"
+    },
+    "containers": {
+      "title": "Workspace Containers",
+      "setup": "Set Up Workspace Containers…",
+      "reopen": "Reopen a Tab in Its Synced Container…",
+      "status-pending": "Container setup needed",
+      "indicator-pending": "{{name}} — Container setup needed: {{error}}",
+      "definition-missing": "The container information has not arrived yet. Tabs will open after it is available.",
+      "legacy-unresolved": "Some older synced tabs have no container assignment. Use Set Up Workspace Containers to choose where they should open.",
+      "confirmation": "Choose the container to use for “{{name}}”. Its existing sign-ins will be used on this device.",
+      "deleted": "The container linked to “{{name}}” was deleted. Link another container, create one, or stop syncing this workspace.",
+      "creating": "The workspace container is being created. Its tabs are waiting.",
+      "disabled": "Containers are disabled on this device. Enable containers to open these tabs.",
+      "deleting": "The linked container is being removed. Its tabs are waiting.",
+      "creation-failed": "The container “{{name}}” could not be created or saved. Choose an existing container or try creating it again.",
+      "confirm": "Use the existing container “{{name}}” for this synced container? Tabs will use its sign-ins on this device.",
+      "create": "Create a new “{{name}}” container (sign-in required)",
+      "unsubscribe": "Stop syncing this workspace",
+      "operation-failed": "The container operation could not be completed. Check its status in the workspace menu and try again.",
+      "reopen-needed": "Some existing tabs need to be reopened in their synced container. Choose the reopen action in the workspace menu.",
+      "reopen-select": "Choose a tab to reopen in its synced container.",
+      "reopen-confirm": "Reopen this tab in its synced container? The current tab will be replaced after the new page loads. Unsaved form input and page state may be lost.",
+      "default-unavailable": "Container — use Set Up Workspace Containers in the workspace menu first.",
+      "legacy-scope": "Which missing container assignments should be set? Tabs means every tab in this workspace whose container is still unknown.",
+      "legacy-scope-default": "Workspace default only",
+      "legacy-scope-tabs": "All tabs with unknown containers",
+      "legacy-scope-all": "Workspace default and all tabs with unknown containers",
+      "legacy-target": "Choose the container for the selected assignments. Existing sign-ins on this device will be used.",
+      "legacy-none": "No container (normal browsing)",
+      "legacy-create": "Create a container using the workspace name (sign-in required)",
+      "choose-new-tab": "Çalışma alanının varsayılan kapsayıcısı kullanılamıyor. Bu sekme için bir kapsayıcı seçin. Seçilen kapsayıcıdaki mevcut oturumlar kullanılacaktır."
     }
   },
   "profile-manager-button": {
@@ -143,9 +175,9 @@
       "open": "Uygulamayı Aç",
       "cancel": "İptal Et",
       "site-icon": "Site simgesi",
-      "installing": "Uygulama yükleniyor…",
       "container": "Kapsayıcı",
-      "no-container": "Kapsayıcı yok"
+      "no-container": "Kapsayıcı yok",
+      "installing": "Uygulama yükleniyor…"
     },
     "window": {
       "container-tooltip": "Kapsayıcı: {{name}}",
@@ -164,9 +196,6 @@
     "inputDescription": "Kaydetmek için Enter'a, iptal etmek için Escape'e basın",
     "invalidUrl": "Geçersiz URL girildi",
     "navigateFailed": "URL'ye gidilemedi"
-  },
-  "tabSleepExclusion": {
-    "tabDescription": "Uyku korumalı"
   },
   "mouseGesture": {
     "actions": {
@@ -312,11 +341,48 @@
   "qrcode-generate-page-action": "Bu sayfa için QR Kod oluşturun",
   "qrcode-generate-page-action-title": "QR Kod Oluşturucu",
   "firefoxSidebar": {
-    "edgeToggle": "Firefox kenar çubuğunu aç veya sabitle",
-    "resize": "Firefox kenar çubuğunu yeniden boyutlandır"
+    "edgeToggle": "Open or pin the Firefox sidebar",
+    "resize": "Resize Firefox sidebar"
   },
   "panelSidebar": {
-    "resize": "Panel kenar çubuğunun genişliğini değiştir",
+    "resize": "Resize panel sidebar",
+    "modal": {
+      "type": "Panel Türü",
+      "typeOptions": {
+        "web": "Web Sayfası",
+        "sidebar-tool": "Araç Kenar Çubuğu",
+        "extension": "Uzantı Kenar Çubuğu",
+        "builtin": "Yerleşik Sayfalar (İndirmeler, Yer İmleri, Geçmiş)"
+      },
+      "width": "Panel Genişliği",
+      "url": "Web Sayfası URL'si",
+      "container": "Kapsayıcı",
+      "noContainer": "Kapsayıcı Yok",
+      "userAgent": "Mobil Kullanıcı Aracısını Kullan",
+      "extension": "Ekran Uzantısı",
+      "sideBarTool": "Kenar Çubuğu Aracını Görüntüle",
+      "title": "Panel Ekle",
+      "add": "Ekle",
+      "cancel": "İptal Et",
+      "staticPanels": {
+        "bookmark-sidebar": "Yer İmleri",
+        "browser-manager-sidebar": "Tarayıcı Yönetim Aracı",
+        "download-sidebar": "İndirilenler",
+        "floorp-os-sidebar": "G-Browser OS",
+        "history-sidebar": "Geçmiş",
+        "notes-sidebar": "Notlar"
+      }
+    },
+    "contextMenu": {
+      "unload": "Bu web panelini başalt",
+      "mute": "Bu web panelini sustur/ sesini aç",
+      "changeZoom": "Yakınlaştırma düzeyini değiştir",
+      "zoomIn": "Yakınlaştır",
+      "zoomOut": "Uzaklaştır",
+      "resetZoom": "Yakınlaştırmayı sıfırla",
+      "changeUA": "Bu Webpanel'de Kullanıcı aracısını Mobil/Masaüstü Sürümüne geçirin",
+      "delete": "Bu paneli sil"
+    },
     "buttons": {
       "add": "Web paneli ekle",
       "addons": "Eklentiler",
@@ -339,35 +405,6 @@
     },
     "splitter": {
       "label": "Panel kenar çubuğu boyutlandırma ayırıcısı"
-    },
-    "modal": {
-      "type": "Panel Türü",
-      "typeOptions": {
-        "web": "Web Sayfası",
-        "sidebar-tool": "Araç Kenar Çubuğu",
-        "extension": "Uzantı Kenar Çubuğu",
-        "builtin": "Yerleşik Sayfalar (İndirmeler, Yer İmleri, Geçmiş)"
-      },
-      "width": "Panel Genişliği",
-      "url": "Web Sayfası URL'si",
-      "container": "Kapsayıcı",
-      "noContainer": "Kapsayıcı Yok",
-      "userAgent": "Mobil Kullanıcı Aracısını Kullan",
-      "extension": "Ekran Uzantısı",
-      "sideBarTool": "Kenar Çubuğu Aracını Görüntüle",
-      "title": "Panel Ekle",
-      "add": "Ekle",
-      "cancel": "İptal Et"
-    },
-    "contextMenu": {
-      "unload": "Bu web panelini başalt",
-      "mute": "Bu web panelini sustur/ sesini aç",
-      "changeZoom": "Yakınlaştırma düzeyini değiştir",
-      "zoomIn": "Yakınlaştır",
-      "zoomOut": "Uzaklaştır",
-      "resetZoom": "Yakınlaştırmayı sıfırla",
-      "changeUA": "Bu Webpanel'de Kullanıcı aracısını Mobil/Masaüstü Sürümüne geçirin",
-      "delete": "Bu paneli sil"
     }
   },
   "chrome_css": {
@@ -521,14 +558,6 @@
     "enabled-announcement": "Zen Modu etkinleştirildi",
     "disabled-announcement": "Zen Modu devre dışı bırakıldı"
   },
-  "reverseSidebar": {
-    "label": "Kenar Çubuğu Konumunu Tersine Çevir",
-    "tooltiptext": "Kenar çubuğunu pencerenin diğer tarafına taşı",
-    "movedRight": "Kenar çubuğu sağ tarafa taşındı",
-    "movedLeft": "Kenar çubuğu sol tarafa taşındı",
-    "moveToLeft": "Kenar çubuğunu sola taşı",
-    "moveToRight": "Kenar çubuğunu sağa taşı"
-  },
   "ipProtection": {
     "title": "Tarayıcı VPN",
     "toolbar": {
@@ -581,11 +610,9 @@
       "media": "Medya",
       "open-tabs": "Açık Sekmeler",
       "switcher": "Sekme Değiştirici",
-      "history-suggestions": "Geçmiş",
-      "bookmark-suggestions": "Yer İmleri"
+      "history-suggestions": "History (Dynamic Search)",
+      "bookmark-suggestions": "Bookmarks (Dynamic Search)"
     },
-    "listLabel": "Komutlar",
-    "resultsCount": "{{count}} komut bulundu",
     "noResults": "Hiçbir komut bulunamadı",
     "noResultsHint": "Farklı bir arama terimi deneyin",
     "stepIndicator": "Adım {{current}} toplam {{total}}",
@@ -672,14 +699,44 @@
     "bookmarkSwitcherWherePlaceholder": "Açılacağı yeri seçin...",
     "shortcutLabel": "@{{prefix}}",
     "shortcutWithArgsLabel": "@{{prefix}} {{args}}",
-    "searchShortcutDescription": "\"{{query}}\" için ara",
+    "searchShortcutDescription": "Search \"{{query}}\"",
     "shortcuts": {
-      "reservedTabSearch": "Açık Sekmelerde Ara",
-      "reservedBookmarkSearch": "Yer İmlerinde Ara",
-      "reservedHistorySearch": "Geçmişte Ara"
-    }
+      "reservedTabSearch": "Search Open Tabs",
+      "reservedBookmarkSearch": "Search Bookmarks",
+      "reservedHistorySearch": "Arama Geçmişi"
+    },
+    "listLabel": "Komutlar",
+    "resultsCount": "{{count}} komut bulundu"
   },
   "commandPaletteReadings": {},
+  "tabA11y": {
+    "sleeping": "Uyutulan sekme (seçildiğinde yeniden yüklenir)",
+    "privateContainer": "Gizli kapsayıcı sekmesi (geçmiş kaydedilmez)",
+    "audioPlaying": "Ses çalıyor",
+    "audioMuted": "Ses kapatıldı",
+    "sharingActive": "Aygıt paylaşımı etkin",
+    "mutedAnnouncement": "Sekme sesi kapatıldı",
+    "unmutedAnnouncement": "Sekme sesi açıldı"
+  },
+  "tabStacks": {
+    "tablist": "Sekme yığını sekmeleri",
+    "closeTab": "{{title}} sekmesini kapat",
+    "reloadTab": "{{title}} sekmesini yenile",
+    "scrollLeft": "Sekmeleri sola kaydır",
+    "scrollRight": "Sekmeleri sağa kaydır",
+    "newTab": "Yığına yeni sekme ekle"
+  },
+  "tabSleepExclusion": {
+    "tabDescription": "Uyku korumalı"
+  },
+  "reverseSidebar": {
+    "label": "Kenar Çubuğu Konumunu Tersine Çevir",
+    "tooltiptext": "Kenar çubuğunu pencerenin diğer tarafına taşı",
+    "movedRight": "Kenar çubuğu sağ tarafa taşındı",
+    "movedLeft": "Kenar çubuğu sol tarafa taşındı",
+    "moveToLeft": "Kenar çubuğunu sola taşı",
+    "moveToRight": "Kenar çubuğunu sağa taşı"
+  },
   "adshield-title": "AdShield Gizlilik Kalkanı",
   "adshield-tooltip": "AdShield: Reklam ve İzleyici Kalkanı",
   "media-downloader-title": "İndirilebilir Medyalar",

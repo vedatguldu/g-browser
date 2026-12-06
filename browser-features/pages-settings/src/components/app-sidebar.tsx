@@ -6,6 +6,7 @@ import {
   Briefcase,
   Command,
   Cpu,
+  DatabaseBackup,
   Download,
   Gauge,
   Grip,
@@ -91,6 +92,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       icon: Briefcase,
     },
     {
+      title: t("pages.backup"),
+      url: "/features/backup",
+      icon: DatabaseBackup,
+    },
+    {
       title: t("pages.keyboardShortcuts"),
       url: "/features/shortcuts",
       icon: Option,
@@ -112,7 +118,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     ...(isFloorpOSVisible
       ? [
         {
-          title: "Floorp OS",
+          title: "G-Browser OS",
           url: "/features/floorp-os",
           icon: Cpu,
         },

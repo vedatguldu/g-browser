@@ -265,6 +265,7 @@ const FormField = ({ item, control }: FormFieldProps) => {
                   aria-haspopup="listbox"
                   aria-expanded={dropdownOpen}
                   aria-labelledby={item.label ? `form-item-label-${item.id} form-item-${item.id}` : undefined}
+                  disabled={item.disabled}
                   className={`w-full px-4 py-2 text-left text-gray-900 dark:text-white bg-white dark:bg-[#42414D] border border-gray-300 dark:border-[#42414D] rounded-md focus:outline-none focus:ring-2 focus:ring-[#0061E0] transition duration-150 ease-in-out ${
                     item.classList || ""
                   }`}
@@ -281,7 +282,7 @@ const FormField = ({ item, control }: FormFieldProps) => {
                   {item.options?.find((opt) => opt.value === value)?.label ||
                     value}
                 </button>
-                {dropdownOpen && portalContainer && createPortal(
+                {dropdownOpen && !item.disabled && portalContainer && createPortal(
                   <div
                     ref={dropdownRef}
                     style={dropdownStyle}

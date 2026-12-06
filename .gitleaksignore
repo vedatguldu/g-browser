@@ -1,0 +1,15 @@
+# Verified non-secret false positives (exact fingerprints only).
+# Any new/real secret in these files or elsewhere will still fail Gitleaks.
+
+# SHA-256 file integrity hashes for SVG icons ("key-multiple.svg", "password-hide.svg", "password.svg")
+browser-features/skin/lepton/UPSTREAM.json:generic-api-key:124
+browser-features/skin/lepton/UPSTREAM.json:generic-api-key:147
+browser-features/skin/lepton/UPSTREAM.json:generic-api-key:148
+
+# GitHub Actions actions/cache SHA-256 cache key in upstream CI smoke log
+docs/qa/kit-v0.3.0-review-fixes/followup-evidence/floorp-ci-integration-smoke-app.log:generic-api-key:147
+docs/qa/kit-v0.3.0-review-fixes/followup-evidence/floorp-ci-integration-smoke-app.log:generic-api-key:163
+
+# Synthetic unit test fixture ("synthetic-test-secret-12345") for OS test client auth tests
+tools/os-test/test_os_test_client.py:generic-api-key:26
+tools/src/os_test_client.test.ts:generic-api-key:13

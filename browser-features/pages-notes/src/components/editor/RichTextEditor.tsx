@@ -5,7 +5,7 @@ import TextAlign from "@tiptap/extension-text-align";
 import Placeholder from "@tiptap/extension-placeholder";
 import Image from "@tiptap/extension-image";
 import { useTranslation } from "react-i18next";
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import { ResizableImage } from "./ResizableImage.tsx";
 import { Toolbar } from "./Toolbar.tsx";
 import { Selection as PmSelection } from "@tiptap/pm/state";
@@ -52,10 +52,11 @@ function insertCompressedImage(
 
 export const RichTextEditor = ({ onChange, initialContent }: RichTextEditorProps) => {
     const { t } = useTranslation();
+    const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
     const parsedContent = useMemo(
         () => migrateLexicalContent(initialContent),
-        // initialContent is only used on mount (component is keyed by note id)
+        // Prop updates are applied below without replacing an unchanged document.
         [],
     );
 
@@ -141,9 +142,38 @@ export const RichTextEditor = ({ onChange, initialContent }: RichTextEditorProps
         },
     });
 
+    useLayoutEffect(() => {
+        if (!editor || editor.isDestroyed) return;
+        const content = migrateLexicalContent(initialContent) ?? {
+            type: "doc",
+            content: [{ type: "paragraph" }],
+        };
+        try {
+            const nextDocument = editor.schema.nodeFromJSON(content);
+            if (editor.state.doc.eq(nextDocument)) return;
+            editor.chain()
+                .setContent(nextDocument, false)
+                .setMeta("addToHistory", false)
+                .run();
+            setStatusMessage(null);
+        } catch (error) {
+            console.error("[G-Browser Notes] Failed to apply editor content:", error);
+            setStatusMessage(
+                t("editor.loadError", {
+                    defaultValue: "Not içeriği düzenleyiciye yüklenirken bir hata oluştu.",
+                }),
+            );
+        }
+    }, [editor, initialContent, t]);
+
     return (
         <div className="flex flex-col h-full">
             <Toolbar editor={editor} />
+            {statusMessage && (
+                <div role="alert" aria-live="assertive" className="px-3 py-1.5 text-xs text-red-600 dark:text-red-400">
+                    {statusMessage}
+                </div>
+            )}
             <div className="flex-1 overflow-auto p-2">
                 <EditorContent
                     editor={editor}

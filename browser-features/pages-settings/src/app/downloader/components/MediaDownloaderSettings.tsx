@@ -286,7 +286,7 @@ export function MediaDownloaderSettings() {
               </span>
               {t("downloader.privacyNoticeText", {
                 defaultValue:
-                  "Floorp Ortam İndirici, tarama ve indirme işlemlerini doğrudan Gecko yerel indirme motoru (Downloads.sys.mjs) ile cihazınızda gerçekleştirir. Hiçbir URL veya ortam verisi harici sunuculara veya üçüncü parti servislere iletilmez.",
+                  "G-Browser Ortam İndirici, tarama ve indirme işlemlerini doğrudan Gecko yerel indirme motoru (Downloads.sys.mjs) ile cihazınızda gerçekleştirir. Hiçbir URL veya ortam verisi harici sunuculara veya üçüncü parti servislere iletilmez.",
               })}
             </div>
           </div>

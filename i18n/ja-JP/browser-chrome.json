@@ -2,23 +2,6 @@
   "tab-refresh": {
     "reload": "タブを再読み込み"
   },
-  "tabA11y": {
-    "sleeping": "休止中のタブ (選択時に再読み込み)",
-    "privateContainer": "プライベートコンテナータブ (履歴は記録されません)",
-    "audioPlaying": "音声再生中",
-    "audioMuted": "ミュート中",
-    "sharingActive": "デバイス共有中",
-    "mutedAnnouncement": "タブの音声をミュートしました",
-    "unmutedAnnouncement": "タブのミュートを解除しました"
-  },
-  "tabStacks": {
-    "tablist": "タブスタックのタブ一覧",
-    "closeTab": "タブを閉じる ({{title}})",
-    "reloadTab": "タブを再読み込み ({{title}})",
-    "scrollLeft": "タブを左にスクロール",
-    "scrollRight": "タブを右にスクロール",
-    "newTab": "スタックに新しいタブを追加"
-  },
   "undo-closed-tab": {
     "label": "閉じたタブを元に戻す",
     "tooltiptext": "最後に閉じたタブを開きなおす {{shortcut}}"
@@ -37,6 +20,7 @@
       "name-placeholder": "このワークスペースの名前を入力",
       "container": "コンテナー",
       "no-container": "コンテナーなし",
+      "unavailable-container": "利用できないコンテナー (ID {{id}})",
       "icon": "アイコン",
       "edit-title": "ワークスペースを編集",
       "save": "保存",
@@ -81,13 +65,30 @@
     "service": {
       "new-workspace": "新しいワークスペース ({{count}})"
     },
+    "sync": {
+      "help": "このワークスペースとウェブサイトのタブを Mozilla アカウントで同期します。",
+      "error-title": "ワークスペースの同期",
+      "incoming-failed": "一部の同期データを読み込めませんでした。同期が完了するまで、既存のタブは保持されます。",
+      "invalid-workspace": "このワークスペースを同期できませんでした。256 文字以内の名前とアイコンを設定してから、もう一度お試しください。他のワークスペースは引き続き同期されます。",
+      "deleted-workspace": "このワークスペースは同期から削除されました。アーカイブから復元するか、新しいワークスペースを作成して再度同期してください。",
+      "indicator-selected": "{{name}} — ワークスペースの同期の対象",
+      "indicator-attention": "{{name}} — ワークスペースの同期エラー: {{error}}",
+      "status-selected": "同期対象",
+      "status-error": "同期エラー",
+      "status-paused": "同期一時停止中",
+      "indicator-paused": "{{name}} — ワークスペースの同期一時停止中: {{error}}",
+      "engine-disabled": "ワークスペースの同期は無効です。ワークスペースのメニューで [ワークスペースの同期を再開] を選択すると、そのワークスペースを同期できます。"
+    },
     "context-menu": {
       "move-up": "このワークスペースを上に移動",
       "move-down": "このワークスペースを下に移動",
       "delete": "ワークスペースを削除",
-      "delete-confirm": "このワークスペースを削除してもよろしいですか？",
       "manage": "ワークスペースを管理",
-      "archive": "ワークスペースをアーカイブ"
+      "archive": "ワークスペースをアーカイブ",
+      "sync": "このワークスペースとその中のタブを同期",
+      "sync-paused": "ワークスペースの同期には注意が必要です",
+      "sync-resume": "ワークスペースの同期を再開",
+      "delete-confirm": "このワークスペースを削除してもよろしいですか？"
     },
     "popup": {
       "create-new": "新しいワークスペースを作成...",
@@ -119,6 +120,37 @@
     },
     "error": {
       "invalidWorkspaceID": "ワークスペースの ID が無効です (並べ替えが反映されていない可能性があります)"
+    },
+    "containers": {
+      "title": "ワークスペースコンテナー",
+      "setup": "ワークスペースコンテナーを設定…",
+      "reopen": "同期中のコンテナーでタブを開き直す…",
+      "status-pending": "コンテナーの設定が必要",
+      "choose-new-tab": "このワークスペースの既定のコンテナーを使用できません。このタブで使用するコンテナーを選択してください。選んだコンテナーに保存されているログイン状態が使われます。",
+      "indicator-pending": "{{name}} — コンテナーの設定が必要です: {{error}}",
+      "definition-missing": "コンテナーの情報はまだ届いていません。利用可能になり次第、タブが開きます。",
+      "legacy-unresolved": "一部の古い同期済みタブにはコンテナーの割り当てがありません。[ワークスペースコンテナーを設定…] で使用するコンテナーを選択できます。",
+      "confirmation": "[{{name}}] で使用するコンテナーを選択してください。このデバイスでは、そのコンテナー内のサインイン情報を使用します。",
+      "deleted": "[{{name}}] に紐づいていたコンテナーが削除されました。別のコンテナーを使用または作成するか、このワークスペースの同期を停止してください。",
+      "creating": "ワークスペースコンテナーを作成中です。その中のタブは待機中です。",
+      "disabled": "このデバイスではコンテナーが無効になっています。有効にするとこれらのタブを開けます。",
+      "deleting": "紐づいたコンテナーを削除中です。その中のタブは待機中です。",
+      "creation-failed": "コンテナー [{{name}}] を作成または保存できませんでした。既存のコンテナーを選択するか、再度作成してみてください。",
+      "confirm": "既存のコンテナー [{{name}}] を同期コンテナーとして使用しますか？このデバイスのタブには、このコンテナーのサインイン情報が使用されます。",
+      "create": "新しい [{{name}}] コンテナーを作成 (ログインが必要)",
+      "unsubscribe": "このワークスペースの同期を停止",
+      "operation-failed": "コンテナーの操作を完了できませんでした。ワークスペースメニューでステータスを確認し、もう一度お試しください。",
+      "reopen-needed": "一部の既存のタブは、同期されたコンテナーで再度開く必要があります。ワークスペースメニューから [開き直す] アクションを選択してください。",
+      "reopen-select": "同期コンテナーで開き直すタブを選択してください。",
+      "reopen-confirm": "このタブを同期コンテナーで開き直しますか？ 新しいページが読み込まれ、現在のタブが置き換わります。保存されていないフォームの入力やページの状態が失われる可能性があります。",
+      "default-unavailable": "コンテナー — 最初にワークスペースメニューから [ワークスペースコンテナーを設定] してください。",
+      "legacy-scope": "どの未割り当てのコンテナーを設定しますか？タブとは、このワークスペース内で、コンテナーがまだ不明なすべてのタブを指します。",
+      "legacy-scope-default": "ワークスペースの既定のみ",
+      "legacy-scope-tabs": "コンテナーが不明なすべてのタブ",
+      "legacy-scope-all": "ワークスペースの既定およびコンテナーが不明なすべてのタブ",
+      "legacy-target": "その対象で使用するコンテナーを選択してください。このデバイスに保存されたサインイン情報が使用されます。",
+      "legacy-none": "コンテナーなし (通常のブラウジング)",
+      "legacy-create": "このワークスペース名でコンテナーを作成 (ログインが必要)"
     }
   },
   "profile-manager-button": {
@@ -142,9 +174,9 @@
       "open": "アプリを開く",
       "cancel": "キャンセル",
       "site-icon": "サイトのアイコン",
-      "installing": "アプリケーションをインストール中…",
       "container": "コンテナー",
-      "no-container": "コンテナーなし"
+      "no-container": "コンテナーなし",
+      "installing": "アプリケーションをインストール中…"
     },
     "window": {
       "container-tooltip": "コンテナー: {{name}}",
@@ -163,9 +195,6 @@
     "inputDescription": "Enter で保存、Esc でキャンセル",
     "invalidUrl": "無効な URL が入力されました",
     "navigateFailed": "URL への移動に失敗しました"
-  },
-  "tabSleepExclusion": {
-    "tabDescription": "スリープ保護対象"
   },
   "mouseGesture": {
     "actions": {
@@ -311,11 +340,48 @@
   "qrcode-generate-page-action": "このページの QR コードを生成",
   "qrcode-generate-page-action-title": "QR コードジェネレーター",
   "firefoxSidebar": {
-    "edgeToggle": "Firefox サイドバーを開く・固定表示する",
-    "resize": "Firefox サイドバーの幅を変更する"
+    "edgeToggle": "Firefox のサイドバーを開く/固定",
+    "resize": "Firefox のサイドバーのサイズを変更"
   },
   "panelSidebar": {
-    "resize": "パネルサイドバーの幅を変更する",
+    "resize": "パネルサイドバーのサイズを変更",
+    "modal": {
+      "type": "パネルの種類",
+      "typeOptions": {
+        "web": "ウェブページ",
+        "sidebar-tool": "ツールサイドバー",
+        "extension": "拡張機能サイドバー",
+        "builtin": "内蔵ページ (ダウンロード、ブックマーク、履歴)"
+      },
+      "width": "パネルの幅",
+      "url": "ウェブページの URL",
+      "container": "コンテナー",
+      "noContainer": "コンテナーなし",
+      "userAgent": "モバイル版のユーザーエージェントを使用",
+      "extension": "拡張機能を表示",
+      "sideBarTool": "ツールを表示",
+      "staticPanels": {
+        "browser-manager-sidebar": "ブラウザー管理ツール",
+        "bookmark-sidebar": "ブックマーク",
+        "history-sidebar": "履歴",
+        "download-sidebar": "ダウンロード",
+        "notes-sidebar": "Notes",
+        "floorp-os-sidebar": "G-Browser OS"
+      },
+      "title": "パネルを追加",
+      "add": "追加",
+      "cancel": "キャンセル"
+    },
+    "contextMenu": {
+      "unload": "このウェブパネルを解放",
+      "mute": "このウェブパネルをミュート/ミュート解除",
+      "changeZoom": "拡大率を変更",
+      "zoomIn": "拡大",
+      "zoomOut": "縮小",
+      "resetZoom": "拡大率をリセット",
+      "changeUA": "このウェブパネルのユーザーエージェントをモバイル/デスクトップに切り替える",
+      "delete": "このパネルを削除"
+    },
     "buttons": {
       "add": "ウェブパネルを追加",
       "addons": "アドオン",
@@ -338,35 +404,6 @@
     },
     "splitter": {
       "label": "パネルサイドバーのサイズ変更スプリッター"
-    },
-    "modal": {
-      "type": "パネルの種類",
-      "typeOptions": {
-        "web": "ウェブページ",
-        "sidebar-tool": "ツールサイドバー",
-        "extension": "拡張機能サイドバー",
-        "builtin": "内蔵ページ (ダウンロード、ブックマーク、履歴)"
-      },
-      "width": "パネルの幅",
-      "url": "ウェブページの URL",
-      "container": "コンテナー",
-      "noContainer": "コンテナーなし",
-      "userAgent": "モバイル版のユーザーエージェントを使用",
-      "extension": "拡張機能を表示",
-      "sideBarTool": "ツールを表示",
-      "title": "パネルを追加",
-      "add": "追加",
-      "cancel": "キャンセル"
-    },
-    "contextMenu": {
-      "unload": "このウェブパネルを解放",
-      "mute": "このウェブパネルをミュート/ミュート解除",
-      "changeZoom": "拡大率を変更",
-      "zoomIn": "拡大",
-      "zoomOut": "縮小",
-      "resetZoom": "拡大率をリセット",
-      "changeUA": "このウェブパネルのユーザーエージェントをモバイル/デスクトップに切り替える",
-      "delete": "このパネルを削除"
     }
   },
   "chrome_css": {
@@ -520,14 +557,6 @@
     "enabled-announcement": "禅モードが有効になりました",
     "disabled-announcement": "禅モードが無効になりました"
   },
-  "reverseSidebar": {
-    "label": "サイドバーの位置を反転",
-    "tooltiptext": "サイドバーをウィンドウの反対側に移動",
-    "movedRight": "サイドバーを右側に移動しました",
-    "movedLeft": "サイドバーを左側に移動しました",
-    "moveToLeft": "サイドバーを左に移動",
-    "moveToRight": "サイドバーを右に移動"
-  },
   "ipProtection": {
     "title": "ブラウザー VPN",
     "toolbar": {
@@ -580,11 +609,9 @@
       "media": "メディア",
       "open-tabs": "タブを開く",
       "switcher": "スイッチャー",
-      "history-suggestions": "履歴（動的検索）",
-      "bookmark-suggestions": "ブックマーク（動的検索）"
+      "history-suggestions": "履歴 (動的検索)",
+      "bookmark-suggestions": "ブックマーク (動的検索)"
     },
-    "listLabel": "コマンド一覧",
-    "resultsCount": "{{count}} 件のコマンドが見つかりました",
     "noResults": "コマンドが見つかりません",
     "noResultsHint": "別の検索語句をお試しください",
     "stepIndicator": "ステップ {{current}} / {{total}}",
@@ -671,14 +698,44 @@
     "bookmarkSwitcherWherePlaceholder": "開く場所を選択...",
     "shortcutLabel": "@{{prefix}}",
     "shortcutWithArgsLabel": "@{{prefix}} {{args}}",
-    "searchShortcutDescription": "「{{query}}」を検索",
+    "searchShortcutDescription": "[{{query}}] を検索",
     "shortcuts": {
       "reservedTabSearch": "開いているタブを検索",
       "reservedBookmarkSearch": "ブックマークを検索",
       "reservedHistorySearch": "履歴を検索"
-    }
+    },
+    "listLabel": "コマンド一覧",
+    "resultsCount": "{{count}} 件のコマンドが見つかりました"
   },
   "commandPaletteReadings": {},
+  "tabA11y": {
+    "sleeping": "休止中のタブ (選択時に再読み込み)",
+    "privateContainer": "プライベートコンテナータブ (履歴は記録されません)",
+    "audioPlaying": "音声再生中",
+    "audioMuted": "ミュート中",
+    "sharingActive": "デバイス共有中",
+    "mutedAnnouncement": "タブの音声をミュートしました",
+    "unmutedAnnouncement": "タブのミュートを解除しました"
+  },
+  "tabStacks": {
+    "tablist": "タブスタックのタブ一覧",
+    "closeTab": "タブを閉じる ({{title}})",
+    "reloadTab": "タブを再読み込み ({{title}})",
+    "scrollLeft": "タブを左にスクロール",
+    "scrollRight": "タブを右にスクロール",
+    "newTab": "スタックに新しいタブを追加"
+  },
+  "tabSleepExclusion": {
+    "tabDescription": "スリープ保護対象"
+  },
+  "reverseSidebar": {
+    "label": "サイドバーの位置を反転",
+    "tooltiptext": "サイドバーをウィンドウの反対側に移動",
+    "movedRight": "サイドバーを右側に移動しました",
+    "movedLeft": "サイドバーを左側に移動しました",
+    "moveToLeft": "サイドバーを左に移動",
+    "moveToRight": "サイドバーを右に移動"
+  },
   "adshield-title": "AdShield Privacy Guard",
   "adshield-tooltip": "AdShield: Ad and Tracker Blocker",
   "media-downloader-title": "Downloadable Media",

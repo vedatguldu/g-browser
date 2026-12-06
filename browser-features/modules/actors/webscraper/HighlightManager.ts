@@ -965,7 +965,7 @@ getActionIconEmoji(action: string): string {
     label.setAttribute("role", "status");
     label.setAttribute("aria-live", "assertive");
     label.setAttribute("aria-atomic", "true");
-    label.textContent = "Floorp...";
+    label.textContent = "G-Browser...";
     void this.translationHelper.translate("panelTitle").then((text) => {
       if (text && label.isConnected) {
         label.textContent = text;

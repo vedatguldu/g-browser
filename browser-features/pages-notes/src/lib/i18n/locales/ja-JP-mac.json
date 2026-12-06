@@ -7,6 +7,7 @@
     "welcomeContent": "{{productName}} Notes へようこそ！使い方はこちら。\n\n{{productName}} Notes はデバイス間で同期できるメモ機能です。同期を有効にするには、Mozilla アカウントで {{productName}} にサインインする必要があります。\n{{productName}} Notes は {{productName}} に保存され、Firefox Sync を使用してデバイス間で同期されます。Firefox Sync は同期の内容を Mozilla アカウントのパスワードで暗号化するため、誰にもその内容を知られることはありません。",
     "new": "新規メモ",
     "reorder": "並べ替え",
+    "export": "Export as Markdown",
     "done": "完了",
     "emptyTitle": "名称未設定",
     "emptyContent": "内容なし",
@@ -26,8 +27,7 @@
     "noSearchResults": "条件に一致するメモがありません",
     "searchResults": "{{count}} 件のメモが見つかりました",
     "deleteSpecific": "メモ「{{title}}」を削除",
-    "reorderedAnnouncement": "メモ「{{title}}」を {{index}} 番目に移動しました",
-    "export": "Export as Markdown"
+    "reorderedAnnouncement": "メモ「{{title}}」を {{index}} 番目に移動しました"
   },
   "editor": {
     "bold": "太字",
@@ -69,7 +69,7 @@
   "error": {
     "loadFailed": "メモのデータの読み込みに失敗しました",
     "saveFailed": "メモのデータの保存に失敗しました",
-    "indexOutOfRange": "インデックス {{index}} は範囲外です",
-    "exportFailed": "Failed to export note"
+    "exportFailed": "Failed to export note",
+    "indexOutOfRange": "インデックス {{index}} は範囲外です"
   }
 }

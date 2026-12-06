@@ -2,23 +2,6 @@
   "tab-refresh": {
     "reload": "タブを再読み込み"
   },
-  "tabA11y": {
-    "sleeping": "休止中のタブ (選択時に再読み込み)",
-    "privateContainer": "プライベートコンテナータブ (履歴は記録されません)",
-    "audioPlaying": "音声再生中",
-    "audioMuted": "ミュート中",
-    "sharingActive": "デバイス共有中",
-    "mutedAnnouncement": "タブの音声をミュートしました",
-    "unmutedAnnouncement": "タブのミュートを解除しました"
-  },
-  "tabStacks": {
-    "tablist": "タブスタックのタブ一覧",
-    "closeTab": "タブを閉じる ({{title}})",
-    "reloadTab": "タブを再読み込み ({{title}})",
-    "scrollLeft": "タブを左にスクロール",
-    "scrollRight": "タブを右にスクロール",
-    "newTab": "スタックに新しいタブを追加"
-  },
   "undo-closed-tab": {
     "label": "閉じたタブを元に戻す",
     "tooltiptext": "最後に閉じたタブを開きなおす {{shortcut}}"
@@ -81,13 +64,30 @@
     "service": {
       "new-workspace": "新規ワークスペース ({{count}})"
     },
+    "sync": {
+      "help": "Sync this workspace and its web tabs with your Mozilla Account.",
+      "error-title": "Workspace Sync",
+      "incoming-failed": "Some synced data could not be read. Existing tabs are kept until sync succeeds.",
+      "invalid-workspace": "This workspace could not sync. Use a name and icon of at most 256 characters, then try again. Other workspaces continue syncing.",
+      "deleted-workspace": "This workspace was deleted from Sync. Restore it from an archive or create a new workspace to sync it again.",
+      "indicator-selected": "{{name}} — Included in workspace sync",
+      "indicator-attention": "{{name}} — Workspace sync error: {{error}}",
+      "status-selected": "Included in sync",
+      "status-error": "Sync error",
+      "status-paused": "Sync paused",
+      "indicator-paused": "{{name}} — Workspace sync paused: {{error}}",
+      "engine-disabled": "Workspace sync is turned off. Choose Resume Workspace Sync in the workspace menu to sync your selected workspaces."
+    },
     "context-menu": {
       "move-up": "このワークスペースを上に移動",
       "move-down": "このワークスペースを下に移動",
       "delete": "ワークスペースを削除",
-      "delete-confirm": "このワークスペースを削除してもよろしいですか？",
       "manage": "ワークスペースを管理",
-      "archive": "ワークスペースをアーカイブ"
+      "archive": "ワークスペースをアーカイブ",
+      "sync": "Sync This Workspace and Its Tabs",
+      "sync-paused": "Workspace Sync Needs Attention",
+      "sync-resume": "Resume Workspace Sync",
+      "delete-confirm": "このワークスペースを削除してもよろしいですか？"
     },
     "popup": {
       "create-new": "新規ワークスペースを作成...",
@@ -119,6 +119,36 @@
     },
     "error": {
       "invalidWorkspaceID": "ワークスペースの ID が無効です (並べ替えが反映されていない可能性があります)"
+    },
+    "containers": {
+      "title": "Workspace Containers",
+      "setup": "Set Up Workspace Containers…",
+      "reopen": "Reopen a Tab in Its Synced Container…",
+      "status-pending": "Container setup needed",
+      "indicator-pending": "{{name}} — Container setup needed: {{error}}",
+      "definition-missing": "The container information has not arrived yet. Tabs will open after it is available.",
+      "legacy-unresolved": "Some older synced tabs have no container assignment. Use Set Up Workspace Containers to choose where they should open.",
+      "confirmation": "Choose the container to use for “{{name}}”. Its existing sign-ins will be used on this device.",
+      "deleted": "The container linked to “{{name}}” was deleted. Link another container, create one, or stop syncing this workspace.",
+      "creating": "The workspace container is being created. Its tabs are waiting.",
+      "disabled": "Containers are disabled on this device. Enable containers to open these tabs.",
+      "deleting": "The linked container is being removed. Its tabs are waiting.",
+      "creation-failed": "The container “{{name}}” could not be created or saved. Choose an existing container or try creating it again.",
+      "confirm": "Use the existing container “{{name}}” for this synced container? Tabs will use its sign-ins on this device.",
+      "create": "Create a new “{{name}}” container (sign-in required)",
+      "unsubscribe": "Stop syncing this workspace",
+      "operation-failed": "The container operation could not be completed. Check its status in the workspace menu and try again.",
+      "reopen-needed": "Some existing tabs need to be reopened in their synced container. Choose the reopen action in the workspace menu.",
+      "reopen-select": "Choose a tab to reopen in its synced container.",
+      "reopen-confirm": "Reopen this tab in its synced container? The current tab will be replaced after the new page loads. Unsaved form input and page state may be lost.",
+      "default-unavailable": "Container — use Set Up Workspace Containers in the workspace menu first.",
+      "legacy-scope": "Which missing container assignments should be set? Tabs means every tab in this workspace whose container is still unknown.",
+      "legacy-scope-default": "Workspace default only",
+      "legacy-scope-tabs": "All tabs with unknown containers",
+      "legacy-scope-all": "Workspace default and all tabs with unknown containers",
+      "legacy-target": "Choose the container for the selected assignments. Existing sign-ins on this device will be used.",
+      "legacy-none": "No container (normal browsing)",
+      "legacy-create": "Create a container using the workspace name (sign-in required)"
     }
   },
   "profile-manager-button": {
@@ -142,9 +172,9 @@
       "open": "アプリを開く",
       "cancel": "キャンセル",
       "site-icon": "サイトのアイコン",
-      "installing": "アプリケーションをインストール中…",
       "container": "コンテナー",
-      "no-container": "コンテナーなし"
+      "no-container": "コンテナーなし",
+      "installing": "アプリケーションをインストール中…"
     },
     "window": {
       "container-tooltip": "コンテナー: {{name}}",
@@ -163,9 +193,6 @@
     "inputDescription": "Return で保存、Esc でキャンセル",
     "invalidUrl": "無効な URL が入力されました",
     "navigateFailed": "URL への移動に失敗しました"
-  },
-  "tabSleepExclusion": {
-    "tabDescription": "スリープ保護対象"
   },
   "mouseGesture": {
     "actions": {
@@ -311,34 +338,11 @@
   "qrcode-generate-page-action": "このページの QR コードを生成",
   "qrcode-generate-page-action-title": "QR コードジェネレーター",
   "firefoxSidebar": {
-    "edgeToggle": "Firefox サイドバーを開く・固定表示する",
-    "resize": "Firefox サイドバーの幅を変更する"
+    "edgeToggle": "Open or pin the Firefox sidebar",
+    "resize": "Resize Firefox sidebar"
   },
   "panelSidebar": {
-    "resize": "パネルサイドバーの幅を変更する",
-    "buttons": {
-      "add": "ウェブパネルを追加",
-      "addons": "アドオン",
-      "passwords": "パスワード",
-      "preferences": "設定"
-    },
-    "header": {
-      "toolbar": "パネルサイドバーの操作",
-      "back": "戻る",
-      "forward": "進む",
-      "reload": "再読み込み",
-      "goIndex": "初期ページへ移動",
-      "float": "パネルを別ウインドウでフローティング表示",
-      "unfloat": "パネルをサイドバーにドッキング",
-      "openInMainWindow": "メインウインドウで開く",
-      "close": "パネルを閉じる"
-    },
-    "floating": {
-      "header": "フローティングパネルヘッダー - 矢印キーで位置を変更"
-    },
-    "splitter": {
-      "label": "パネルサイドバーのサイズ変更スプリッター"
-    },
+    "resize": "Resize panel sidebar",
     "modal": {
       "type": "パネルの種類",
       "typeOptions": {
@@ -367,6 +371,29 @@
       "resetZoom": "拡大率をリセット",
       "changeUA": "このウェブパネルのユーザーエージェントをモバイル/デスクトップに切り替える",
       "delete": "このパネルを削除"
+    },
+    "buttons": {
+      "add": "ウェブパネルを追加",
+      "addons": "アドオン",
+      "passwords": "パスワード",
+      "preferences": "設定"
+    },
+    "header": {
+      "toolbar": "パネルサイドバーの操作",
+      "back": "戻る",
+      "forward": "進む",
+      "reload": "再読み込み",
+      "goIndex": "初期ページへ移動",
+      "float": "パネルを別ウインドウでフローティング表示",
+      "unfloat": "パネルをサイドバーにドッキング",
+      "openInMainWindow": "メインウインドウで開く",
+      "close": "パネルを閉じる"
+    },
+    "floating": {
+      "header": "フローティングパネルヘッダー - 矢印キーで位置を変更"
+    },
+    "splitter": {
+      "label": "パネルサイドバーのサイズ変更スプリッター"
     }
   },
   "chrome_css": {
@@ -520,14 +547,6 @@
     "enabled-announcement": "禅モードが有効になりました",
     "disabled-announcement": "禅モードが無効になりました"
   },
-  "reverseSidebar": {
-    "label": "サイドバーの位置を反転",
-    "tooltiptext": "サイドバーをウインドウの反対側に移動",
-    "movedRight": "サイドバーを右側に移動しました",
-    "movedLeft": "サイドバーを左側に移動しました",
-    "moveToLeft": "サイドバーを左に移動",
-    "moveToRight": "サイドバーを右に移動"
-  },
   "ipProtection": {
     "title": "ブラウザー VPN",
     "toolbar": {
@@ -580,11 +599,9 @@
       "media": "メディア",
       "open-tabs": "タブを開く",
       "switcher": "スイッチャー",
-      "history-suggestions": "履歴",
-      "bookmark-suggestions": "ブックマーク"
+      "history-suggestions": "History (Dynamic Search)",
+      "bookmark-suggestions": "Bookmarks (Dynamic Search)"
     },
-    "listLabel": "コマンド一覧",
-    "resultsCount": "{{count}} 件のコマンドが見つかりました",
     "noResults": "コマンドが見つかりません",
     "noResultsHint": "別の検索語句をお試しください",
     "stepIndicator": "ステップ {{current}} / {{total}}",
@@ -671,14 +688,44 @@
     "bookmarkSwitcherWherePlaceholder": "開く場所を選択...",
     "shortcutLabel": "@{{prefix}}",
     "shortcutWithArgsLabel": "@{{prefix}} {{args}}",
-    "searchShortcutDescription": "「{{query}}」を検索",
+    "searchShortcutDescription": "Search \"{{query}}\"",
     "shortcuts": {
-      "reservedTabSearch": "開いているタブを検索",
-      "reservedBookmarkSearch": "ブックマークを検索",
+      "reservedTabSearch": "Search Open Tabs",
+      "reservedBookmarkSearch": "Search Bookmarks",
       "reservedHistorySearch": "履歴を検索"
-    }
+    },
+    "listLabel": "コマンド一覧",
+    "resultsCount": "{{count}} 件のコマンドが見つかりました"
   },
   "commandPaletteReadings": {},
+  "tabA11y": {
+    "sleeping": "休止中のタブ (選択時に再読み込み)",
+    "privateContainer": "プライベートコンテナータブ (履歴は記録されません)",
+    "audioPlaying": "音声再生中",
+    "audioMuted": "ミュート中",
+    "sharingActive": "デバイス共有中",
+    "mutedAnnouncement": "タブの音声をミュートしました",
+    "unmutedAnnouncement": "タブのミュートを解除しました"
+  },
+  "tabStacks": {
+    "tablist": "タブスタックのタブ一覧",
+    "closeTab": "タブを閉じる ({{title}})",
+    "reloadTab": "タブを再読み込み ({{title}})",
+    "scrollLeft": "タブを左にスクロール",
+    "scrollRight": "タブを右にスクロール",
+    "newTab": "スタックに新しいタブを追加"
+  },
+  "tabSleepExclusion": {
+    "tabDescription": "スリープ保護対象"
+  },
+  "reverseSidebar": {
+    "label": "サイドバーの位置を反転",
+    "tooltiptext": "サイドバーをウインドウの反対側に移動",
+    "movedRight": "サイドバーを右側に移動しました",
+    "movedLeft": "サイドバーを左側に移動しました",
+    "moveToLeft": "サイドバーを左に移動",
+    "moveToRight": "サイドバーを右に移動"
+  },
   "adshield-title": "AdShield Privacy Guard",
   "adshield-tooltip": "AdShield: Ad and Tracker Blocker",
   "media-downloader-title": "Downloadable Media",

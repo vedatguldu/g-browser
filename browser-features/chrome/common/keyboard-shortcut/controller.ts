@@ -93,8 +93,8 @@ export class KeyboardShortcutController {
         doc.documentElement.appendChild(announcer);
       }
       const msg = active
-        ? "Floorp shortcuts suspended (Screen reader bypass mode active)"
-        : "Floorp shortcuts restored";
+        ? "G-Browser shortcuts suspended (Screen reader bypass mode active)"
+        : "G-Browser shortcuts restored";
       announcer.textContent = "";
       setTimeout(() => {
         if (announcer) {

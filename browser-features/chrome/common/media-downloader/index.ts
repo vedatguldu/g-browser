@@ -15,29 +15,26 @@ import {
   noraComponent,
   NoraComponentBase,
 } from "#features-chrome/utils/base.ts";
-import { MediaDownloaderPageActionButton } from "./media-downloader-button.tsx";
-import { MediaDownloaderPanel } from "./media-downloader-panel.tsx";
-import {
-  startMediaObserver,
-  stopMediaObserver,
-  getMediaItemsForActiveTab,
-  clearMediaForTab,
-  addMediaUpdateListener,
-  type MediaItem,
-} from "./media-detector.ts";
-import style from "./style.css?inline";
+import type { MediaItem } from "./media-detector.ts";
 
 const [mediaItems, setMediaItems] = createSignal<MediaItem[]>([]);
 export const detectedMediaItems = mediaItems;
 
+type MediaDetectorModule = typeof import("./media-detector.ts");
+let loadedDetector: MediaDetectorModule | null = null;
+
 export function scanCurrentTabMedia(): void {
+  if (!loadedDetector) {
+    setMediaItems([]);
+    return;
+  }
   if (!Services.prefs.getBoolPref("floorp.mediadownloader.enabled", true)) {
     setMediaItems([]);
     return;
   }
   // The detector mutates its per-tab list in place; pass a fresh array so the
   // Solid signal sees a new value and the panel re-renders.
-  setMediaItems([...getMediaItemsForActiveTab()]);
+  setMediaItems([...loadedDetector.getMediaItemsForActiveTab()]);
 }
 
 @noraComponent(import.meta.hot)
@@ -52,37 +49,65 @@ export default class MediaDownloader extends NoraComponentBase {
     ) {
       return;
     }
-    // Attach local stylesheet to browser window
-    const styleEl = document?.createElement("style");
-    if (styleEl) {
-      styleEl.textContent = style;
-      document?.head?.appendChild(styleEl);
-    }
 
-    // Start native HTTP media stream observer
-    startMediaObserver();
-
-    // Listen for media stream detections
-    this.removeUpdateListener = addMediaUpdateListener(() => {
-      scanCurrentTabMedia();
-    });
-
-    // Mount panel to mainPopupSet
-    const mainPopupSet = document?.getElementById("mainPopupSet");
-    if (mainPopupSet) {
-      render(MediaDownloaderPanel, mainPopupSet, {
-        hotCtx: import.meta.hot,
-      });
-    }
-
-    // Mount page action button next to star-button-box
     const owner = getOwner();
     let disposed = false;
-    globalThis.SessionStore?.promiseInitialized?.then(() => {
+    let styleEl: HTMLStyleElement | null = null;
+    let removeTabListeners: (() => void) | null = null;
+
+    const cleanup = () => {
+      if (disposed) return;
+      disposed = true;
+      removeTabListeners?.();
+      removeTabListeners = null;
+      styleEl?.remove();
+      styleEl = null;
+      this.destroy();
+      globalThis.removeEventListener?.("unload", cleanup);
+    };
+    globalThis.addEventListener?.("unload", cleanup, { once: true });
+    onCleanup(cleanup);
+
+    // Defer UI, CSS, and HTTP detector loading until SessionStore is ready so
+    // short-lived/PWA windows never allocate unused module graphs or observers.
+    globalThis.SessionStore?.promiseInitialized?.then(async () => {
       if (disposed || (globalThis as unknown as { closed?: boolean }).closed) {
         return;
       }
-      const exec = () => {
+      const [
+        detectorMod,
+        { MediaDownloaderPageActionButton },
+        { MediaDownloaderPanel },
+        { default: style },
+      ] = await Promise.all([
+        import("./media-detector.ts"),
+        import("./media-downloader-button.tsx"),
+        import("./media-downloader-panel.tsx"),
+        import("./style.css?inline"),
+      ]);
+      if (disposed || (globalThis as unknown as { closed?: boolean }).closed) {
+        return;
+      }
+
+      loadedDetector = detectorMod;
+      styleEl = document?.createElement("style") ?? null;
+      if (styleEl) {
+        styleEl.textContent = style;
+        document?.head?.appendChild(styleEl);
+      }
+
+      detectorMod.startMediaObserver();
+      this.removeUpdateListener = detectorMod.addMediaUpdateListener(() => {
+        scanCurrentTabMedia();
+      });
+
+      const mount = () => {
+        const mainPopupSet = document?.getElementById("mainPopupSet");
+        if (mainPopupSet) {
+          render(MediaDownloaderPanel, mainPopupSet, {
+            hotCtx: import.meta.hot,
+          });
+        }
         const starButtonBox = document?.getElementById("star-button-box");
         if (starButtonBox && starButtonBox.parentElement) {
           render(MediaDownloaderPageActionButton, starButtonBox.parentElement, {
@@ -91,22 +116,11 @@ export default class MediaDownloader extends NoraComponentBase {
           });
         }
       };
-      if (owner) runWithOwner(owner, exec);
-      else createRoot(exec);
-    });
+      if (owner) runWithOwner(owner, mount);
+      else createRoot(mount);
 
-    // Setup tab listeners to rescan on tab change and document load
-    const removeTabListeners = this.setupTabListeners();
-    const cleanup = () => {
-      if (disposed) return;
-      disposed = true;
-      removeTabListeners?.();
-      styleEl?.remove();
-      this.destroy();
-      globalThis.removeEventListener?.("unload", cleanup);
-    };
-    globalThis.addEventListener?.("unload", cleanup, { once: true });
-    onCleanup(cleanup);
+      removeTabListeners = this.setupTabListeners(detectorMod);
+    });
   }
 
   destroy(): void {
@@ -114,10 +128,12 @@ export default class MediaDownloader extends NoraComponentBase {
       this.removeUpdateListener();
       this.removeUpdateListener = null;
     }
-    stopMediaObserver();
+    loadedDetector?.stopMediaObserver();
+    loadedDetector = null;
+    setMediaItems([]);
   }
 
-  private setupTabListeners(): (() => void) | null {
+  private setupTabListeners(detectorMod: MediaDetectorModule): (() => void) | null {
     // deno-lint-ignore no-explicit-any
     const gBrowser = (globalThis as any).gBrowser;
     if (!gBrowser?.tabContainer) {
@@ -144,7 +160,7 @@ export default class MediaDownloader extends NoraComponentBase {
         const sameDocumentFlag =
           Ci.nsIWebProgressListener.LOCATION_CHANGE_SAME_DOCUMENT ?? 1;
         if (flags & sameDocumentFlag) return;
-        if (browser?.browserId) clearMediaForTab(browser.browserId);
+        if (browser?.browserId) detectorMod.clearMediaForTab(browser.browserId);
         scanCurrentTabMedia();
       },
     };

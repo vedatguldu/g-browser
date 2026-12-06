@@ -5,6 +5,15 @@
 
 import i18next from "i18next";
 
+const RELEVANT_TAB_ATTRS = new Set([
+  "discarded",
+  "pending",
+  "historydisabled",
+  "soundplaying",
+  "muted",
+  "sharing",
+]);
+
 export class TabA11yManager {
   private container: Element | null = null;
   private prevMutedStates = new WeakMap<Element, boolean>();
@@ -55,6 +64,19 @@ export class TabA11yManager {
   };
 
   private handleTabAttrModified = (event: Event): void => {
+    const changed = (event as CustomEvent<{ changed?: string[] }>).detail
+      ?.changed;
+    if (Array.isArray(changed)) {
+      let relevant = false;
+      for (const attr of changed) {
+        if (RELEVANT_TAB_ATTRS.has(attr)) {
+          relevant = true;
+          break;
+        }
+      }
+      if (!relevant) return;
+    }
+
     const tab = event.target as Element;
     if (!tab) return;
 
@@ -80,37 +102,57 @@ export class TabA11yManager {
   }
 
   private updateTabA11y(tab: Element): void {
+    const isSleeping =
+      tab.hasAttribute("discarded") || tab.hasAttribute("pending");
+    const isPrivateContainer = tab.getAttribute("historydisabled") === "true";
+    const isSoundPlaying = tab.hasAttribute("soundplaying");
+    const isMuted = tab.hasAttribute("muted");
+    const isSharing = tab.hasAttribute("sharing");
+
+    if (
+      !isSleeping &&
+      !isPrivateContainer &&
+      !isSoundPlaying &&
+      !isMuted &&
+      !isSharing
+    ) {
+      if (tab.hasAttribute("aria-description")) {
+        tab.removeAttribute("aria-description");
+      }
+      return;
+    }
+
     const badges: string[] = [];
 
-    if (tab.hasAttribute("discarded") || tab.hasAttribute("pending")) {
+    if (isSleeping) {
       badges.push(
         i18next.t("tabA11y.sleeping", {
           defaultValue: "Sleeping tab (reloads when selected)",
         }),
       );
     }
-    if (tab.getAttribute("historydisabled") === "true") {
+    if (isPrivateContainer) {
       badges.push(
         i18next.t("tabA11y.privateContainer", {
           defaultValue: "Private container tab (history not recorded)",
         }),
       );
     }
-    if (tab.hasAttribute("soundplaying")) {
+    if (isSoundPlaying) {
       badges.push(
         i18next.t("tabA11y.audioPlaying", {
           defaultValue: "Audio playing",
         }),
       );
     }
-    if (tab.hasAttribute("muted")) {
+    if (isMuted) {
       badges.push(
         i18next.t("tabA11y.audioMuted", {
           defaultValue: "Audio muted",
         }),
       );
     }
-    if (tab.hasAttribute("sharing")) {
+    if (isSharing) {
       badges.push(
         i18next.t("tabA11y.sharingActive", {
           defaultValue: "Device sharing active",
@@ -118,10 +160,9 @@ export class TabA11yManager {
       );
     }
 
-    if (badges.length > 0) {
-      tab.setAttribute("aria-description", badges.join(", "));
-    } else if (tab.hasAttribute("aria-description")) {
-      tab.removeAttribute("aria-description");
+    const nextDesc = badges.join(", ");
+    if (tab.getAttribute("aria-description") !== nextDesc) {
+      tab.setAttribute("aria-description", nextDesc);
     }
   }
 

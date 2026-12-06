@@ -15,10 +15,6 @@ import {
   noraComponent,
   NoraComponentBase,
 } from "#features-chrome/utils/base.ts";
-import { AdShieldPageActionButton } from "./ad-shield-button.tsx";
-import { AdShieldPanel } from "./ad-shield-panel.tsx";
-import { injectCosmeticFilters } from "./ad-rules.ts";
-import style from "./style.css?inline";
 
 const [isActive, setIsActive] = createSignal(true);
 export const isAdShieldActive = isActive;
@@ -31,8 +27,8 @@ export function toggleAdShield(): void {
     Services.prefs.setBoolPref("floorp.adshield.enabled", next);
     // Also toggle gecko tracking protection accordingly
     Services.prefs.setBoolPref("privacy.trackingprotection.enabled", next);
-  } catch {
-    // Best-effort pref write
+  } catch (error) {
+    console.debug("[AdShield] Preference sync skipped:", error);
   }
 }
 
@@ -53,29 +49,57 @@ export default class AdShield extends NoraComponentBase {
       setIsActive(true);
     }
 
-    // Attach local stylesheet to browser window
-    const styleEl = document?.createElement("style");
-    if (styleEl) {
-      styleEl.textContent = style;
-      document?.head?.appendChild(styleEl);
-    }
-
-    // Mount AdShield panel to mainPopupSet
-    const mainPopupSet = document?.getElementById("mainPopupSet");
-    if (mainPopupSet) {
-      render(AdShieldPanel, mainPopupSet, {
-        hotCtx: import.meta.hot,
-      });
-    }
-
-    // Mount page action button to star-button-box parent
     const owner = getOwner();
     let disposed = false;
-    globalThis.SessionStore?.promiseInitialized?.then(() => {
+    let styleEl: HTMLStyleElement | null = null;
+    let removeTabListener: (() => void) | null = null;
+
+    const cleanup = () => {
+      if (disposed) return;
+      disposed = true;
+      removeTabListener?.();
+      removeTabListener = null;
+      styleEl?.remove();
+      styleEl = null;
+      globalThis.removeEventListener?.("unload", cleanup);
+    };
+    globalThis.addEventListener?.("unload", cleanup, { once: true });
+    onCleanup(cleanup);
+
+    // Defer UI and cosmetic filter module loading until SessionStore is ready so
+    // short-lived and non-standard windows do not allocate unused Solid/CSS trees.
+    globalThis.SessionStore?.promiseInitialized?.then(async () => {
       if (disposed || (globalThis as unknown as { closed?: boolean }).closed) {
         return;
       }
-      const exec = () => {
+      const [
+        { AdShieldPageActionButton },
+        { AdShieldPanel },
+        { injectCosmeticFilters },
+        { default: style },
+      ] = await Promise.all([
+        import("./ad-shield-button.tsx"),
+        import("./ad-shield-panel.tsx"),
+        import("./ad-rules.ts"),
+        import("./style.css?inline"),
+      ]);
+      if (disposed || (globalThis as unknown as { closed?: boolean }).closed) {
+        return;
+      }
+
+      styleEl = document?.createElement("style") ?? null;
+      if (styleEl) {
+        styleEl.textContent = style;
+        document?.head?.appendChild(styleEl);
+      }
+
+      const mount = () => {
+        const mainPopupSet = document?.getElementById("mainPopupSet");
+        if (mainPopupSet) {
+          render(AdShieldPanel, mainPopupSet, {
+            hotCtx: import.meta.hot,
+          });
+        }
         const starButtonBox = document?.getElementById("star-button-box");
         if (starButtonBox && starButtonBox.parentElement) {
           render(AdShieldPageActionButton, starButtonBox.parentElement, {
@@ -84,24 +108,16 @@ export default class AdShield extends NoraComponentBase {
           });
         }
       };
-      if (owner) runWithOwner(owner, exec);
-      else createRoot(exec);
-    });
+      if (owner) runWithOwner(owner, mount);
+      else createRoot(mount);
 
-    // Content document filter observer
-    const removeTabListener = this.setupContentFilterObserver();
-    const cleanup = () => {
-      if (disposed) return;
-      disposed = true;
-      removeTabListener?.();
-      styleEl?.remove();
-      globalThis.removeEventListener?.("unload", cleanup);
-    };
-    globalThis.addEventListener?.("unload", cleanup, { once: true });
-    onCleanup(cleanup);
+      removeTabListener = this.setupContentFilterObserver(injectCosmeticFilters);
+    });
   }
 
-  private setupContentFilterObserver(): (() => void) | null {
+  private setupContentFilterObserver(
+    injectCosmeticFilters: (doc: Document) => void,
+  ): (() => void) | null {
     try {
       const gBrowser = (globalThis as unknown as { gBrowser?: { tabContainer?: Element; selectedBrowser?: { contentDocument?: Document } } }).gBrowser;
       if (!gBrowser?.tabContainer) return null;

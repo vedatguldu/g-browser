@@ -140,6 +140,11 @@ export class PanelSidebarElem {
     };
 
     globalThis.addEventListener("keydown", handlePanelKeyboardEscape, true);
+    const cleanupEscape = () => {
+      globalThis.removeEventListener("keydown", handlePanelKeyboardEscape, true);
+      globalThis.removeEventListener("unload", cleanupEscape);
+    };
+    globalThis.addEventListener("unload", cleanupEscape, { once: true });
 
     const execEnabledEffect = () => {
       createEffect(

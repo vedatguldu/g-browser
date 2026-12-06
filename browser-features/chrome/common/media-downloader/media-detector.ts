@@ -298,6 +298,14 @@ const mediaHttpObserver = {
       return;
     }
     if (!(subject instanceof Ci.nsIHttpChannel)) return;
+    const spec = (subject as unknown as ChannelLike).URI?.spec ?? "";
+    if (
+      !spec ||
+      spec.startsWith("http://localhost:") ||
+      spec.startsWith("http://127.0.0.1:")
+    ) {
+      return;
+    }
     if (!getBoolPrefSafe("floorp.mediadownloader.enabled")) return;
     try {
       processChannel(subject as unknown as ChannelLike);

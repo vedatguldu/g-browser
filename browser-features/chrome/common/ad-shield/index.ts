@@ -39,6 +39,13 @@ export function toggleAdShield(): void {
 @noraComponent(import.meta.hot)
 export default class AdShield extends NoraComponentBase {
   init(): void {
+    const rootEl = document?.documentElement;
+    if (
+      rootEl?.hasAttribute("taskbartab") ||
+      (rootEl?.getAttribute("windowclass") || "").startsWith("floorp-")
+    ) {
+      return;
+    }
     try {
       const prefActive = Services.prefs.getBoolPref("floorp.adshield.enabled", true);
       setIsActive(prefActive);

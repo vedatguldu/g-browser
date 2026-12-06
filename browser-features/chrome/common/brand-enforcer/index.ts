@@ -24,6 +24,13 @@ export default class BrandEnforcer extends NoraComponentBase {
   init() {
     const doc = typeof document !== "undefined" ? document : null;
     if (!doc) return;
+    const rootEl = doc.documentElement;
+    if (
+      rootEl?.hasAttribute("taskbartab") ||
+      (rootEl?.getAttribute("windowclass") || "").startsWith("floorp-")
+    ) {
+      return;
+    }
 
     const timers = new Set<ReturnType<typeof setTimeout>>();
     const schedule = (fn: () => void, ms: number) => {

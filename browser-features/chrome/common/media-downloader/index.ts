@@ -45,6 +45,13 @@ export default class MediaDownloader extends NoraComponentBase {
   private removeUpdateListener: (() => void) | null = null;
 
   init(): void {
+    const rootEl = document?.documentElement;
+    if (
+      rootEl?.hasAttribute("taskbartab") ||
+      (rootEl?.getAttribute("windowclass") || "").startsWith("floorp-")
+    ) {
+      return;
+    }
     // Attach local stylesheet to browser window
     const styleEl = document?.createElement("style");
     if (styleEl) {

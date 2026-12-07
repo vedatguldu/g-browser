@@ -11,7 +11,23 @@ export async function startPageTestServers(targets: string[]) {
       try {
         child.kill("SIGTERM");
       } catch { /* Already exited. */ }
-      await child.status;
+      let timer: number | undefined;
+      const exited = await Promise.race([
+        child.status.then(() => true),
+        new Promise<boolean>((resolve) => {
+          timer = setTimeout(() => resolve(false), 5_000);
+        }),
+      ]);
+      if (timer !== undefined) clearTimeout(timer);
+      if (!exited) {
+        try {
+          child.kill("SIGKILL");
+        } catch { /* Already exited. */ }
+        await Promise.race([
+          child.status,
+          new Promise<void>((resolve) => setTimeout(resolve, 2_000)),
+        ]);
+      }
     }
   };
   try {

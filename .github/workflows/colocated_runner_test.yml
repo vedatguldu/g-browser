@@ -552,20 +552,48 @@ jobs:
             exit 1
           fi
 
+          echo "[ci] $(date -u +%H:%M:%SZ) Waiting for combined browser test runner (PID=$TEST_PID)..."
+          WAIT_DEADLINE=$(( $(date +%s) + 1920 ))
+          while kill -0 "$TEST_PID" >/dev/null 2>&1; do
+            if (( $(date +%s) >= WAIT_DEADLINE )); then
+              echo "::error::Combined browser test runner (PID=$TEST_PID) hung past 32 minutes"
+              ps -ef | grep -E 'deno|vite|floorp|firefox|xdotool' || true
+              echo "--- tail ci-combined-browser-test.log ---"
+              tail -n 60 _dist/ci-combined-browser-test.log || true
+              echo "--- tail ci-feles-build-test.log ---"
+              tail -n 60 _dist/ci-feles-build-test.log || true
+              kill -9 "$TEST_PID" >/dev/null 2>&1 || true
+              exit 1
+            fi
+            sleep 5
+          done
+          set +e
           wait "$TEST_PID"
-          deno run \
+          TEST_EXIT=$?
+          set -e
+          echo "[ci] $(date -u +%H:%M:%SZ) Combined browser test runner exited with code $TEST_EXIT"
+          tail -n 30 _dist/ci-combined-browser-test.log || true
+          if [[ "$TEST_EXIT" -ne 0 ]]; then
+            exit "$TEST_EXIT"
+          fi
+
+          echo "[ci] $(date -u +%H:%M:%SZ) Running mouse_gesture_rocker_w3c_e2e.ts..."
+          timeout --foreground 180 deno run \
             --allow-net=127.0.0.1 \
             --allow-read=_dist \
             tools/src/mouse_gesture_rocker_w3c_e2e.ts
-          deno run \
+          echo "[ci] $(date -u +%H:%M:%SZ) Running mouse_gesture_drawn_w3c_e2e.ts..."
+          timeout --foreground 180 deno run \
             --allow-net=127.0.0.1 \
             --allow-read=_dist \
             tools/src/mouse_gesture_drawn_w3c_e2e.ts
-          deno run \
+          echo "[ci] $(date -u +%H:%M:%SZ) Running mouse_gesture_wheel_x11_e2e.ts..."
+          timeout --foreground 180 deno run \
             --allow-net=127.0.0.1 \
             --allow-read=_dist \
             --allow-run=xdotool \
             tools/src/mouse_gesture_wheel_x11_e2e.ts
+          echo "[ci] $(date -u +%H:%M:%SZ) All E2E scripts finished!"
 
       - name: Verify downloaded Firefox execution coverage
         if: matrix.browser_suite == true

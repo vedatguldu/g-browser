@@ -8,7 +8,7 @@ import { addI18nObserver } from "#i18n/config-browser-chrome.ts";
 import { StyleElement } from "./styleElem.tsx";
 import { BrowserActionUtils } from "../../utils/browser-action.tsx";
 import i18next from "i18next";
-import { createSignal } from "solid-js";
+import { createRoot, onCleanup } from "solid-js";
 
 const { CustomizableUI } = ChromeUtils.importESModule(
   "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
@@ -89,6 +89,29 @@ function triggerUndoClosedTabForActiveWindow(): void {
 @noraComponent(import.meta.hot)
 export default class UndoClosedTab extends NoraComponentBase {
   init() {
+    const getTexts = (): UndoClosedTabTexts => ({
+      buttonLabel: i18next.t("undo-closed-tab.label", {
+        defaultValue: defaultTexts.buttonLabel,
+      }),
+      tooltipText: i18next.t("undo-closed-tab.tooltiptext", {
+        shortcut: defaultShortcut,
+        defaultValue: defaultTexts.tooltipText,
+      }),
+    });
+
+    const applyTexts = (
+      aNode: XULElement | null,
+      tooltip: XULElement | null,
+      t: UndoClosedTabTexts,
+    ) => {
+      if (aNode) {
+        aNode.setAttribute("role", "button");
+        aNode.setAttribute("label", t.buttonLabel);
+        aNode.setAttribute("aria-label", t.buttonLabel);
+      }
+      tooltip?.setAttribute("label", t.tooltipText);
+    };
+
     BrowserActionUtils.createToolbarClickActionButton(
       "undo-closed-tab",
       null,
@@ -109,34 +132,23 @@ export default class UndoClosedTab extends NoraComponentBase {
         }
 
         aNode.setAttribute("tooltip", "undo-closed-tab-tooltip");
-
-        const getTexts = (): UndoClosedTabTexts => ({
-          buttonLabel: i18next.t("undo-closed-tab.label", {
-            defaultValue: defaultTexts.buttonLabel,
-          }),
-          tooltipText: i18next.t("undo-closed-tab.tooltiptext", {
-            shortcut: defaultShortcut,
-            defaultValue: defaultTexts.tooltipText,
-          }),
-        });
-
-        const [texts, setTexts] = createSignal<UndoClosedTabTexts>(getTexts());
-
-        const applyTexts = (t: UndoClosedTabTexts) => {
-          aNode.setAttribute("role", "button");
-          aNode.setAttribute("label", t.buttonLabel);
-          aNode.setAttribute("aria-label", t.buttonLabel);
-          tooltip?.setAttribute("label", t.tooltipText);
-        };
-
-        applyTexts(texts());
-
-        addI18nObserver(() => {
-          const updated = getTexts();
-          setTexts(updated);
-          applyTexts(updated);
-        });
+        applyTexts(aNode, tooltip, getTexts());
       },
     );
+
+    const disposeI18n = createRoot((dispose) => {
+      addI18nObserver(() => {
+        const btn = document?.getElementById(
+          "undo-closed-tab",
+        ) as XULElement | null;
+        const tooltip = document?.getElementById(
+          "undo-closed-tab-tooltip",
+        ) as XULElement | null;
+        applyTexts(btn, tooltip, getTexts());
+      });
+      return dispose;
+    });
+    globalThis.addEventListener?.("unload", disposeI18n, { once: true });
+    onCleanup(disposeI18n);
   }
 }

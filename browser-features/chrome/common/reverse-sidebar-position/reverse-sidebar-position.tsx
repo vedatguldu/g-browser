@@ -7,6 +7,7 @@ import { BrowserActionUtils } from "#features-chrome/utils/browser-action";
 import iconStyle from "./icon.css?inline";
 import { addI18nObserver } from "#i18n/config-browser-chrome.ts";
 import i18next from "i18next";
+import { createRoot, onCleanup } from "solid-js";
 
 import type { TCustomizableUI } from "@types-gecko/CustomizableUI";
 
@@ -91,29 +92,24 @@ export class ReverseSidebarPosition {
       CustomizableUI.AREA_NAVBAR,
       1,
       (aNode: XULElement) => {
-        const updateLabels = () => {
-          const isRight = typeof Services !== "undefined"
-            ? Services.prefs?.getBoolPref("sidebar.position_start", true) === false
-            : false;
-          const label = isRight
-            ? i18next.t("reverseSidebar.moveToLeft", {
-                defaultValue: "Move sidebar to left",
-              })
-            : i18next.t("reverseSidebar.moveToRight", {
-                defaultValue: "Move sidebar to right",
-              });
-          const tooltip = i18next.t("reverseSidebar.tooltiptext", {
-            defaultValue: "Move sidebar to the other side of the window",
-          });
-          aNode.setAttribute("role", "button");
-          aNode.setAttribute("aria-pressed", isRight ? "true" : "false");
-          aNode.setAttribute("label", label);
-          aNode.setAttribute("aria-label", label);
-          aNode.setAttribute("tooltiptext", tooltip);
-        };
-
-        updateLabels();
-        addI18nObserver(updateLabels);
+        const isRight = typeof Services !== "undefined"
+          ? Services.prefs?.getBoolPref("sidebar.position_start", true) === false
+          : false;
+        const label = isRight
+          ? i18next.t("reverseSidebar.moveToLeft", {
+              defaultValue: "Move sidebar to left",
+            })
+          : i18next.t("reverseSidebar.moveToRight", {
+              defaultValue: "Move sidebar to right",
+            });
+        const tooltip = i18next.t("reverseSidebar.tooltiptext", {
+          defaultValue: "Move sidebar to the other side of the window",
+        });
+        aNode.setAttribute("role", "button");
+        aNode.setAttribute("aria-pressed", isRight ? "true" : "false");
+        aNode.setAttribute("label", label);
+        aNode.setAttribute("aria-label", label);
+        aNode.setAttribute("tooltiptext", tooltip);
 
         // Sidebar button placement check
         if (!CustomizableUI.getPlacementOfWidget("sidebar-button")) {
@@ -124,5 +120,35 @@ export class ReverseSidebarPosition {
         }
       },
     );
+
+    const disposeI18n = createRoot((dispose) => {
+      addI18nObserver(() => {
+        const btn = document?.getElementById(
+          "sidebar-reverse-position-toolbar",
+        ) as XULElement | null;
+        if (!btn) return;
+        const isRight = typeof Services !== "undefined"
+          ? Services.prefs?.getBoolPref("sidebar.position_start", true) === false
+          : false;
+        const label = isRight
+          ? i18next.t("reverseSidebar.moveToLeft", {
+              defaultValue: "Move sidebar to left",
+            })
+          : i18next.t("reverseSidebar.moveToRight", {
+              defaultValue: "Move sidebar to right",
+            });
+        const tooltip = i18next.t("reverseSidebar.tooltiptext", {
+          defaultValue: "Move sidebar to the other side of the window",
+        });
+        btn.setAttribute("role", "button");
+        btn.setAttribute("aria-pressed", isRight ? "true" : "false");
+        btn.setAttribute("label", label);
+        btn.setAttribute("aria-label", label);
+        btn.setAttribute("tooltiptext", tooltip);
+      });
+      return dispose;
+    });
+    globalThis.addEventListener?.("unload", disposeI18n, { once: true });
+    onCleanup(disposeI18n);
   }
 }

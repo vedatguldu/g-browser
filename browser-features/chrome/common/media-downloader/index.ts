@@ -54,10 +54,19 @@ export default class MediaDownloader extends NoraComponentBase {
     let disposed = false;
     let styleEl: HTMLStyleElement | null = null;
     let removeTabListeners: (() => void) | null = null;
+    const renderDisposers: Array<() => void> = [];
 
     const cleanup = () => {
       if (disposed) return;
       disposed = true;
+      for (const disposeRender of renderDisposers) {
+        try {
+          disposeRender();
+        } catch (error) {
+          console.debug("[MediaDownloader] Render disposer skipped:", error);
+        }
+      }
+      renderDisposers.length = 0;
       removeTabListeners?.();
       removeTabListeners = null;
       styleEl?.remove();
@@ -104,20 +113,34 @@ export default class MediaDownloader extends NoraComponentBase {
       const mount = () => {
         const mainPopupSet = document?.getElementById("mainPopupSet");
         if (mainPopupSet) {
-          render(MediaDownloaderPanel, mainPopupSet, {
-            hotCtx: import.meta.hot,
-          });
+          const disposePanel = render(MediaDownloaderPanel, mainPopupSet);
+          if (typeof disposePanel === "function") {
+            renderDisposers.push(disposePanel);
+          }
         }
         const starButtonBox = document?.getElementById("star-button-box");
         if (starButtonBox && starButtonBox.parentElement) {
-          render(MediaDownloaderPageActionButton, starButtonBox.parentElement, {
-            marker: starButtonBox,
-            hotCtx: import.meta.hot,
-          });
+          const disposeBtn = render(
+            MediaDownloaderPageActionButton,
+            starButtonBox.parentElement,
+            {
+              marker: starButtonBox,
+            },
+          );
+          if (typeof disposeBtn === "function") {
+            renderDisposers.push(disposeBtn);
+          }
         }
       };
-      if (owner) runWithOwner(owner, mount);
-      else createRoot(mount);
+      if (owner) {
+        runWithOwner(owner, mount);
+      } else {
+        const disposeRoot = createRoot((dispose) => {
+          mount();
+          return dispose;
+        });
+        renderDisposers.push(disposeRoot);
+      }
 
       removeTabListeners = this.setupTabListeners(detectorMod);
     });

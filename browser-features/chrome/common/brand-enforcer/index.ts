@@ -6,19 +6,6 @@
 import { onCleanup } from "solid-js";
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
 
-const SANITIZE_TAGS = new Set([
-  "menu",
-  "menuitem",
-  "toolbarbutton",
-  "panelview",
-  "label",
-  "description",
-  "button",
-  "h1",
-  "h2",
-  "h3",
-]);
-
 @noraComponent(import.meta.hot)
 export default class BrandEnforcer extends NoraComponentBase {
   init() {
@@ -33,13 +20,6 @@ export default class BrandEnforcer extends NoraComponentBase {
     }
 
     const timers = new Set<ReturnType<typeof setTimeout>>();
-    const schedule = (fn: () => void, ms: number) => {
-      const id = setTimeout(() => {
-        timers.delete(id);
-        fn();
-      }, ms);
-      timers.add(id);
-    };
 
     const sanitizeBrandText = (value: string): string => {
       if (!value) return value;
@@ -181,11 +161,13 @@ export default class BrandEnforcer extends NoraComponentBase {
       }
     };
 
-    // Initial full pass
+    // Lightweight initial pass: window title and About entries only.
+    // Menus and popups are sanitized on-demand right before display.
     sanitizeTitle();
-    sanitizeSubtree(doc);
-    schedule(() => sanitizeSubtree(doc), 300);
-    schedule(() => sanitizeSubtree(doc), 1500);
+    const aboutItem = doc.getElementById("aboutName");
+    if (aboutItem) sanitizeElementAttributes(aboutItem);
+    const appMenuAboutItem = doc.getElementById("appMenu_aboutName");
+    if (appMenuAboutItem) sanitizeElementAttributes(appMenuAboutItem);
 
     // Observe document <title> changes
     let titleObserver: MutationObserver | null = null;
@@ -215,30 +197,21 @@ export default class BrandEnforcer extends NoraComponentBase {
     doc.addEventListener("ViewShowing", onPopupOrViewShowing, true);
     doc.addEventListener("DOMMenuBarActive", onMenuBarActive, true);
 
-    // Observe attribute mutations on chrome UI controls (avoid heavy childList subtree walks)
-    let domObserver: MutationObserver | null = null;
-    if (doc.documentElement) {
-      domObserver = new MutationObserver((mutations) => {
-        for (const m of mutations) {
-          if (m.type === "attributes" && m.target instanceof Element) {
-            const tag = m.target.localName?.toLowerCase() || "";
-            if (SANITIZE_TAGS.has(tag) || m.target.id === "aboutName" || m.target.id === "appMenu_aboutName") {
-              sanitizeElementAttributes(m.target);
-            }
-          }
-        }
-      });
-      domObserver.observe(doc.documentElement, {
-        subtree: true,
-        attributes: true,
-        attributeFilter: ["label", "aria-label", "tooltiptext", "title"],
-      });
-    }
-
-    // Hook tab selection
+    // Hook tab selection with a single debounced title check
+    let tabTitleTimer: ReturnType<typeof setTimeout> | null = null;
     const onTabSelect = () => {
-      schedule(sanitizeTitle, 20);
-      schedule(sanitizeTitle, 100);
+      if (tabTitleTimer !== null) {
+        clearTimeout(tabTitleTimer);
+        timers.delete(tabTitleTimer);
+      }
+      tabTitleTimer = setTimeout(() => {
+        if (tabTitleTimer !== null) {
+          timers.delete(tabTitleTimer);
+          tabTitleTimer = null;
+        }
+        sanitizeTitle();
+      }, 50);
+      timers.add(tabTitleTimer);
     };
     let tabContainer: EventTarget | null = null;
     try {
@@ -259,8 +232,8 @@ export default class BrandEnforcer extends NoraComponentBase {
         clearTimeout(id);
       }
       timers.clear();
+      tabTitleTimer = null;
       titleObserver?.disconnect();
-      domObserver?.disconnect();
       doc.removeEventListener("popupshowing", onPopupOrViewShowing, true);
       doc.removeEventListener("popupshown", onPopupOrViewShowing, true);
       doc.removeEventListener("ViewShowing", onPopupOrViewShowing, true);

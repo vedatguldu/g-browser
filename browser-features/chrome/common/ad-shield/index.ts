@@ -53,10 +53,19 @@ export default class AdShield extends NoraComponentBase {
     let disposed = false;
     let styleEl: HTMLStyleElement | null = null;
     let removeTabListener: (() => void) | null = null;
+    const renderDisposers: Array<() => void> = [];
 
     const cleanup = () => {
       if (disposed) return;
       disposed = true;
+      for (const disposeRender of renderDisposers) {
+        try {
+          disposeRender();
+        } catch (error) {
+          console.debug("[AdShield] Render disposer skipped:", error);
+        }
+      }
+      renderDisposers.length = 0;
       removeTabListener?.();
       removeTabListener = null;
       styleEl?.remove();
@@ -96,20 +105,34 @@ export default class AdShield extends NoraComponentBase {
       const mount = () => {
         const mainPopupSet = document?.getElementById("mainPopupSet");
         if (mainPopupSet) {
-          render(AdShieldPanel, mainPopupSet, {
-            hotCtx: import.meta.hot,
-          });
+          const disposePanel = render(AdShieldPanel, mainPopupSet);
+          if (typeof disposePanel === "function") {
+            renderDisposers.push(disposePanel);
+          }
         }
         const starButtonBox = document?.getElementById("star-button-box");
         if (starButtonBox && starButtonBox.parentElement) {
-          render(AdShieldPageActionButton, starButtonBox.parentElement, {
-            marker: starButtonBox,
-            hotCtx: import.meta.hot,
-          });
+          const disposeBtn = render(
+            AdShieldPageActionButton,
+            starButtonBox.parentElement,
+            {
+              marker: starButtonBox,
+            },
+          );
+          if (typeof disposeBtn === "function") {
+            renderDisposers.push(disposeBtn);
+          }
         }
       };
-      if (owner) runWithOwner(owner, mount);
-      else createRoot(mount);
+      if (owner) {
+        runWithOwner(owner, mount);
+      } else {
+        const disposeRoot = createRoot((dispose) => {
+          mount();
+          return dispose;
+        });
+        renderDisposers.push(disposeRoot);
+      }
 
       removeTabListener = this.setupContentFilterObserver(injectCosmeticFilters);
     });

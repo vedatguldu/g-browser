@@ -277,24 +277,29 @@ export async function runAdvancedTests() {
     },
   });
   for (
-    const [label, path] of [
-      ["Enable rocker gestures", "rockerGesturesEnabled"],
-      ["Show gesture trail", "showTrail"],
-      ["Show gesture label", "showLabel"],
+    const [id, label, path] of [
+      ["mouse-gesture-rocker-enabled", "Enable rocker gestures", "rockerGesturesEnabled"],
+      ["mouse-gesture-show-trail", "Show gesture trail", "showTrail"],
+      ["mouse-gesture-show-label", "Show gesture label", "showLabel"],
     ]
   ) {
     tests.push({
       name: `Gesture ${path} saves and reloads`,
       fn: async () => {
         await gesture();
-        await toggle(`input[aria-label="${label}"]`, GESTURE, path);
+        assertEquals(
+          document.querySelector(`label[for="${id}"]`)?.textContent?.trim(),
+          label,
+          `Accessible label for ${id} missing`,
+        );
+        await toggle(`#${id}`, GESTURE, path);
         await gesture();
         assertEquals(
-          element<HTMLInputElement>(`input[aria-label="${label}"]`).checked,
+          element<HTMLInputElement>(`#${id}`).checked,
           valueAt(GESTURE, path),
           "Gesture reload",
         );
-        await toggle(`input[aria-label="${label}"]`, GESTURE, path);
+        await toggle(`#${id}`, GESTURE, path);
       },
     });
   }
@@ -446,7 +451,12 @@ export async function runAdvancedTests() {
         "Gesture not saved",
       );
       await gesture();
-      assert(document.body.textContent!.includes("↖↘"), "Gesture not reloaded");
+      const reloadedPattern = [
+        ...document.querySelectorAll(
+          'tbody tr:last-child .floorp-tag > span[aria-hidden="true"]',
+        ),
+      ].map((el) => el.textContent?.trim() ?? "").join("");
+      assertEquals(reloadedPattern, "↖↘", "Gesture not reloaded");
       await click('tbody tr:last-child button[title="Edit"]');
       await button("↑");
       await button("Save");
@@ -603,8 +613,8 @@ export async function runAdvancedTests() {
       ], ["Open Profile Manager", "about:profiles"]] as const;
       const folderText = "Open Profile Save Location";
       const findLink = (text: string) =>
-        [...document.querySelectorAll<HTMLAnchorElement>("main a")]
-          .find((link) => link.textContent?.trim() === text);
+        [...document.querySelectorAll<HTMLElement>("main a, main button")]
+          .find((el) => el.textContent?.trim() === text);
       try {
         await route(
           "features/accounts",

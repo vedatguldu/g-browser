@@ -554,6 +554,7 @@ jobs:
 
           echo "[ci] $(date -u +%H:%M:%SZ) Waiting for combined browser test runner (PID=$TEST_PID)..."
           WAIT_DEADLINE=$(( $(date +%s) + 1920 ))
+          TICK=0
           while kill -0 "$TEST_PID" >/dev/null 2>&1; do
             if (( $(date +%s) >= WAIT_DEADLINE )); then
               echo "::error::Combined browser test runner (PID=$TEST_PID) hung past 32 minutes"
@@ -565,6 +566,13 @@ jobs:
               kill -9 "$TEST_PID" >/dev/null 2>&1 || true
               exit 1
             fi
+            if (( TICK % 6 == 0 )); then
+              MEM_INFO=$(free -m 2>/dev/null | awk '/Mem:/ {printf "used=%sMB avail=%sMB", $3, $7}' || true)
+              TOP_PROCS=$(ps -eo comm,rss --sort=-rss 2>/dev/null | awk 'NR>1 && NR<=5 {printf "%s=%dMB ", $1, $2/1024}' || true)
+              LAST_TEST=$(grep -E '\[nora@test\] (Running|✓|✗|Done)' _dist/ci-feles-build-test.log 2>/dev/null | tail -n 1 | cut -c1-140 || true)
+              echo "[ci] $(date -u +%H:%M:%SZ) $MEM_INFO | $TOP_PROCS| $LAST_TEST"
+            fi
+            TICK=$(( TICK + 1 ))
             sleep 5
           done
           set +e

@@ -145,6 +145,9 @@ export class PanelSidebarElem {
       globalThis.removeEventListener("unload", cleanupEscape);
     };
     globalThis.addEventListener("unload", cleanupEscape, { once: true });
+    if (owner) {
+      onCleanup(cleanupEscape);
+    }
 
     const execEnabledEffect = () => {
       createEffect(
@@ -158,9 +161,33 @@ export class PanelSidebarElem {
     else createRoot(execEnabledEffect);
 
     this.setVerticalTabBgColor();
-    Services.prefs.addObserver("sidebar.verticalTabs", () => {
+    const onVerticalTabsPrefChange = () => {
       this.setVerticalTabBgColor();
+    };
+    Services.prefs.addObserver(
+      "sidebar.verticalTabs",
+      onVerticalTabsPrefChange,
+    );
+    let verticalTabsObserverRemoved = false;
+    const removeVerticalTabsObserver = () => {
+      if (verticalTabsObserverRemoved) return;
+      verticalTabsObserverRemoved = true;
+      try {
+        Services.prefs.removeObserver(
+          "sidebar.verticalTabs",
+          onVerticalTabsPrefChange,
+        );
+      } catch (error) {
+        console.debug("[PanelSidebar] verticalTabs observer already removed:", error);
+      }
+      globalThis.removeEventListener?.("unload", removeVerticalTabsObserver);
+    };
+    globalThis.addEventListener?.("unload", removeVerticalTabsObserver, {
+      once: true,
     });
+    if (owner) {
+      onCleanup(removeVerticalTabsObserver);
+    }
   }
 
   private async restoreSelectedPanel() {

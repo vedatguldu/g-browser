@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 
-import { createEffect, createSignal } from "solid-js";
+import { createEffect, createSignal, getOwner, onCleanup } from "solid-js";
 import type {} from "solid-styled-jsx";
 
 export class DownloadBarManager {
@@ -15,6 +15,24 @@ export class DownloadBarManager {
       "noraneko.downloadbar.enable",
       this.observerDownloadbarPref,
     );
+    let observerRemoved = false;
+    const removePrefObserver = () => {
+      if (observerRemoved) return;
+      observerRemoved = true;
+      try {
+        Services.prefs.removeObserver(
+          "noraneko.downloadbar.enable",
+          this.observerDownloadbarPref,
+        );
+      } catch (error) {
+        console.debug("[DownloadBarManager] pref observer already removed:", error);
+      }
+      globalThis.removeEventListener?.("unload", removePrefObserver);
+    };
+    globalThis.addEventListener?.("unload", removePrefObserver, { once: true });
+    if (getOwner()) {
+      onCleanup(removePrefObserver);
+    }
     if (!globalThis.gFloorp) {
       globalThis.gFloorp = {};
     }

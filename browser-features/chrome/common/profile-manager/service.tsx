@@ -84,6 +84,8 @@ export class ProfileManagerService {
     }
   }
 
+  private i18nBound = false;
+
   private updateButtonIfNeeded(): void {
     const aNode = this.getButtonNode();
     if (!aNode) return;
@@ -99,6 +101,17 @@ export class ProfileManagerService {
       document?.getElementById("mainPopupSet")?.appendChild(tooltip);
       aNode.setAttribute("tooltip", "profile-manager-button-tooltip");
     }
+
+    if (this.i18nBound) {
+      const currentTexts = getTranslatedTexts() ?? defaultTexts;
+      aNode.setAttribute("role", "button");
+      aNode.setAttribute("label", currentTexts.label);
+      aNode.setAttribute("aria-label", currentTexts.label);
+      aNode.setAttribute("tooltiptext", currentTexts.tooltipText);
+      tooltip?.setAttribute("label", currentTexts.tooltipText);
+      return;
+    }
+    this.i18nBound = true;
 
     createRootHMR(() => {
       const [texts, setTexts] = createSignal<ProfileManagerTexts>(

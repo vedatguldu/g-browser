@@ -56,6 +56,9 @@ export function initI18N(namespace: string[], defaultNamespace: string) {
   });
 
   i18nInitializedPromise.then(() => {
+    if ((globalThis as unknown as { closed?: boolean }).closed) {
+      return;
+    }
     if (pendingLocale) {
       i18next.changeLanguage(pendingLocale).then(async () => {
         if (!isSupportedLocale(pendingLocale!)) {

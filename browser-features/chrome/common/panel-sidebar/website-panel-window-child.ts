@@ -296,8 +296,26 @@ export class WebsitePanelWindowChild {
       this.setZoomLevel(browser);
     });
 
-    Services.prefs.addObserver(PANEL_SIDEBAR_DATA_PREF_NAME, () => {
+    const onPanelDataPrefChange = () => {
       this.setZoomLevel(browser);
-    });
+    };
+    Services.prefs.addObserver(
+      PANEL_SIDEBAR_DATA_PREF_NAME,
+      onPanelDataPrefChange,
+    );
+    globalThis.addEventListener?.(
+      "unload",
+      () => {
+        try {
+          Services.prefs.removeObserver(
+            PANEL_SIDEBAR_DATA_PREF_NAME,
+            onPanelDataPrefChange,
+          );
+        } catch (error) {
+          console.debug("[WebsitePanelWindowChild] panel data observer already removed:", error);
+        }
+      },
+      { once: true },
+    );
   }
 }

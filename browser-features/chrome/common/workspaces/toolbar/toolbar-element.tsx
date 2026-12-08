@@ -39,6 +39,7 @@ export class WorkspacesToolbarButton {
 
   constructor(ctx: WorkspacesService) {
     const owner = getOwner();
+    let effectsInitialized = false;
     BrowserActionUtils.createMenuToolbarButton(
       "workspaces-toolbar-button",
       "workspaces-toolbar-button",
@@ -46,6 +47,8 @@ export class WorkspacesToolbarButton {
       <PopupElement ctx={ctx} />,
       null,
       () => {
+        if (effectsInitialized) return;
+        effectsInitialized = true;
         const exec = () => {
           setTimeout(() => this.updateButtonIfNeeded(true), 500);
 

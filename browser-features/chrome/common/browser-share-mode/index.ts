@@ -4,6 +4,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { render } from "@nora/solid-xul";
+import { getOwner, onCleanup, runWithOwner } from "solid-js";
 import { ShareModeElement } from "./browser-share-mode";
 import { noraComponent, NoraComponentBase } from "#features-chrome/utils/base";
 
@@ -19,8 +20,12 @@ export default class BrowserShareMode extends NoraComponentBase {
       return;
     }
 
+    const owner = getOwner();
+    let disposed = false;
+
     // Wait for DOM to be ready if needed
     const tryInit = () => {
+      if (disposed) return;
       const menuPopup = document!.getElementById("menu_ToolsPopup");
       if (!menuPopup) {
         this.logger!.warn(
@@ -28,8 +33,17 @@ export default class BrowserShareMode extends NoraComponentBase {
         );
         return;
       }
-      this.injectMenu(menuPopup);
+      if (owner) {
+        runWithOwner(owner, () => this.injectMenu(menuPopup));
+      } else {
+        this.injectMenu(menuPopup);
+      }
     };
+
+    onCleanup(() => {
+      disposed = true;
+      document?.removeEventListener("DOMContentLoaded", tryInit);
+    });
 
     if (document!.readyState === "loading") {
       document!.addEventListener("DOMContentLoaded", tryInit, { once: true });

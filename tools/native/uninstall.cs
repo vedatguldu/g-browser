@@ -3,8 +3,17 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using System.Windows.Forms;
 using Microsoft.Win32;
+
+[assembly: AssemblyTitle("G-Browser Uninstaller")]
+[assembly: AssemblyDescription("G-Browser Accessible Web Browser Uninstaller")]
+[assembly: AssemblyCompany("Vedat G\u00fcld\u00fc (G-Browser)")]
+[assembly: AssemblyProduct("G-Browser")]
+[assembly: AssemblyCopyright("Copyright \u00a9 2026 Vedat G\u00fcld\u00fc (G-Browser)")]
+[assembly: AssemblyVersion("12.21.6.0")]
+[assembly: AssemblyFileVersion("12.21.6.0")]
 
 public class UninstallerLocale {
     public string Code;

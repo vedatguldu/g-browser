@@ -550,6 +550,57 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: python package_and_install.py --ci
 
+      - name: Authenticode Sign Windows Installer (PFX Certificate when configured)
+        if: ${{ secrets.WINDOWS_CODESIGN_PFX_BASE64 != '' && secrets.WINDOWS_CODESIGN_PFX_PASSWORD != '' }}
+        env:
+          PFX_B64: ${{ secrets.WINDOWS_CODESIGN_PFX_BASE64 }}
+          PFX_PASS: ${{ secrets.WINDOWS_CODESIGN_PFX_PASSWORD }}
+        run: |
+          $pfxPath = Join-Path $env:RUNNER_TEMP "gbrowser-codesign.pfx"
+          try {
+            [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:PFX_B64))
+            $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+            if (-not $signtool) { throw "signtool.exe not found in Windows Kits SDK" }
+            & $signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f $pfxPath /p $env:PFX_PASS /d "G-Browser Setup" /du "https://github.com/vedatguldu/g-browser" .\G-Browser-Setup-x64.exe
+            if ($LASTEXITCODE -ne 0) { throw "signtool exited with code $LASTEXITCODE" }
+            $sig = Get-AuthenticodeSignature .\G-Browser-Setup-x64.exe
+            Write-Host "Authenticode signature status: $($sig.Status) | Subject: $($sig.SignerCertificate.Subject)"
+            if ($sig.Status -ne "Valid") { throw "Signature verification failed: $($sig.Status)" }
+          } finally {
+            if (Test-Path $pfxPath) { Remove-Item $pfxPath -Force }
+          }
+
+      - name: Authenticode Sign Windows Installer (Microsoft Trusted Signing when configured)
+        if: ${{ secrets.WINDOWS_CODESIGN_PFX_BASE64 == '' && secrets.AZURE_CLIENT_ID != '' && secrets.TRUSTED_SIGNING_ENDPOINT != '' && secrets.TRUSTED_SIGNING_ACCOUNT != '' && secrets.TRUSTED_SIGNING_PROFILE != '' }}
+        uses: azure/trusted-signing-action@v0.5.7
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+        with:
+          endpoint: ${{ secrets.TRUSTED_SIGNING_ENDPOINT }}
+          trusted-signing-account-name: ${{ secrets.TRUSTED_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ secrets.TRUSTED_SIGNING_PROFILE }}
+          files-folder: .
+          files-folder-filter: G-Browser-Setup-x64.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Verify Installer PE Metadata & Signature Status
+        env:
+          TARGET_VERSION: ${{ needs.sync-and-prepare.outputs.target_version }}
+        run: |
+          $vi = (Get-Item .\G-Browser-Setup-x64.exe).VersionInfo
+          Write-Host "ProductName=$($vi.ProductName) | FileDescription=$($vi.FileDescription) | FileVersion=$($vi.FileVersion) | CompanyName=$($vi.CompanyName)"
+          if ($vi.ProductName -ne "G-Browser") { throw "Missing G-Browser ProductName PE metadata" }
+          if (-not $vi.FileVersion.StartsWith($env:TARGET_VERSION)) { throw "PE FileVersion mismatch: $($vi.FileVersion) vs $($env:TARGET_VERSION)" }
+          $sig = Get-AuthenticodeSignature .\G-Browser-Setup-x64.exe
+          Write-Host "SignatureStatus=$($sig.Status)"
+          if ($sig.Status -eq "NotSigned") {
+            Write-Host "::notice::Installer is unsigned (configure Microsoft Trusted Signing or WINDOWS_CODESIGN_PFX_BASE64 secrets to eliminate Windows SmartScreen warnings)."
+          }
+
       - name: Run Live Windows Silent Install & UI Automation Accessibility Tree Smoke Test
         env:
           TARGET_VERSION: ${{ needs.sync-and-prepare.outputs.target_version }}
@@ -640,7 +691,7 @@ jobs:
               --apply
           fi
 
-          git add package.json tools/native/installer.cs docs/release-notes.html
+          git add package.json tools/native/installer.cs tools/native/uninstall.cs tools/native/installer.manifest docs/release-notes.html
           if ! git diff --cached --quiet; then
             git commit -m "chore(release): prepare G-Browser v${TARGET_VERSION} and update release notes"
           fi

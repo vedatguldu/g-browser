@@ -15,6 +15,14 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
+[assembly: AssemblyTitle("G-Browser Setup")]
+[assembly: AssemblyDescription("G-Browser Accessible Web Browser Installer & Updater")]
+[assembly: AssemblyCompany("Vedat G\u00fcld\u00fc (G-Browser)")]
+[assembly: AssemblyProduct("G-Browser")]
+[assembly: AssemblyCopyright("Copyright \u00a9 2026 Vedat G\u00fcld\u00fc (G-Browser)")]
+[assembly: AssemblyVersion("12.21.6.0")]
+[assembly: AssemblyFileVersion("12.21.6.0")]
+
 public class InstallerLocale {
     public string Code;
     public string Bcp47;
@@ -1807,6 +1815,10 @@ public class InstallerWizardForm : Form {
 
     protected override void OnShown(EventArgs e) {
         base.OnShown(e);
+        this.TopMost = true;
+        this.BringToFront();
+        this.Activate();
+        this.TopMost = false;
         FocusPrimaryControlForStep(currentStep);
     }
 

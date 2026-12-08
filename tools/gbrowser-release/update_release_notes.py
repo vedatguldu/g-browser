@@ -60,17 +60,44 @@ def update_package_json(root: Path, new_version: str) -> None:
 
 
 def update_installer_cs(root: Path, new_version: str) -> None:
-    cs_path = root / "tools" / "native" / "installer.cs"
-    if not cs_path.is_file():
-        return
-    content = cs_path.read_text(encoding="utf-8")
-    updated = re.sub(
-        r'unKey\.SetValue\("DisplayVersion",\s*"[^"]+"\)',
-        f'unKey.SetValue("DisplayVersion", "{new_version}")',
-        content,
-    )
-    if updated != content:
-        cs_path.write_text(updated, encoding="utf-8")
+    assembly_ver = f"{new_version}.0"
+    for rel in (
+        ("tools", "native", "installer.cs"),
+        ("tools", "native", "uninstall.cs"),
+    ):
+        cs_path = root.joinpath(*rel)
+        if not cs_path.is_file():
+            continue
+        content = cs_path.read_text(encoding="utf-8")
+        updated = re.sub(
+            r'unKey\.SetValue\("DisplayVersion",\s*"[^"]+"\)',
+            f'unKey.SetValue("DisplayVersion", "{new_version}")',
+            content,
+        )
+        updated = re.sub(
+            r'\[assembly:\s*AssemblyVersion\("[^"]+"\)\]',
+            f'[assembly: AssemblyVersion("{assembly_ver}")]',
+            updated,
+        )
+        updated = re.sub(
+            r'\[assembly:\s*AssemblyFileVersion\("[^"]+"\)\]',
+            f'[assembly: AssemblyFileVersion("{assembly_ver}")]',
+            updated,
+        )
+        if updated != content:
+            cs_path.write_text(updated, encoding="utf-8")
+
+    manifest_path = root / "tools" / "native" / "installer.manifest"
+    if manifest_path.is_file():
+        m_content = manifest_path.read_text(encoding="utf-8")
+        m_updated = re.sub(
+            r'(<assemblyIdentity[\s\S]*?version=")[^"]+(")',
+            rf'\g<1>{assembly_ver}\g<2>',
+            m_content,
+            count=1,
+        )
+        if m_updated != m_content:
+            manifest_path.write_text(m_updated, encoding="utf-8")
 
 
 def update_docs_release_notes(

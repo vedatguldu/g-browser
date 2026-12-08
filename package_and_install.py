@@ -11,6 +11,7 @@ PACKAGE_DIR = os.path.join(DIST_DIR, "package", "floorp")
 DEVDIR_IN_PACKAGE = os.path.join(PACKAGE_DIR, "noraneko-devdir")
 APP_ZIP = os.path.join(DIST_DIR, "app.zip")
 INSTALLER_CS = os.path.join(PROJECT_ROOT, "tools", "native", "installer.cs")
+INSTALLER_MANIFEST = os.path.join(PROJECT_ROOT, "tools", "native", "installer.manifest")
 UNINSTALL_CS = os.path.join(PROJECT_ROOT, "tools", "native", "uninstall.cs")
 KIT_ICO = os.path.join(PROJECT_ROOT, "tools", "native", "kit.ico")
 SETUP_EXE = os.path.join(PROJECT_ROOT, "G-Browser-Setup-x64.exe")
@@ -135,6 +136,10 @@ pref("floorp.mediadownloader.detect.video", true);
 pref("floorp.mediadownloader.detect.audio", true);
 pref("floorp.mediadownloader.detect.stream", true);
 pref("floorp.mediadownloader.notify.detected", true);
+
+// G-Browser Automatic Updates (GitHub Releases + SHA-256)
+pref("gbrowser.update.autoCheck", true);
+pref("gbrowser.update.autoDownload", true);
 ''')
 
 # Until our own update channel exists, block the upstream updater so it cannot
@@ -153,6 +158,7 @@ csc_uninstall_cmd = [
     "/target:winexe",
     f"/out:{uninstall_out}",
     f"/win32icon:{KIT_ICO}",
+    f"/win32manifest:{INSTALLER_MANIFEST}",
     "/optimize+",
     "/platform:x64",
     UNINSTALL_CS
@@ -219,6 +225,7 @@ csc_cmd = [
     "/target:winexe",
     f"/out:{SETUP_EXE}",
     f"/win32icon:{KIT_ICO}",
+    f"/win32manifest:{INSTALLER_MANIFEST}",
     f"/resource:{APP_ZIP},app.zip",
     "/reference:System.IO.Compression.dll",
     "/reference:System.IO.Compression.FileSystem.dll",

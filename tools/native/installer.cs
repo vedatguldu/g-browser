@@ -1686,7 +1686,7 @@ static class Program {
                 using (var unKey = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\G-Browser")) {
                     if (unKey != null) {
                         unKey.SetValue("DisplayName", "G-Browser");
-                        unKey.SetValue("DisplayVersion", "12.21.5");
+                        unKey.SetValue("DisplayVersion", "12.21.6");
                         unKey.SetValue("Publisher", "Vedat G\u00fcld\u00fc (G-Browser)");
                         unKey.SetValue("InstallLocation", targetDir);
                         unKey.SetValue("DisplayIcon", exePath + ",0");

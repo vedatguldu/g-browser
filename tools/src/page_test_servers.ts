@@ -11,7 +11,7 @@ export async function startPageTestServers(targets: string[]) {
       try {
         child.kill("SIGTERM");
       } catch { /* Already exited. */ }
-      let timer: number | undefined;
+      let timer: ReturnType<typeof setTimeout> | undefined;
       const exited = await Promise.race([
         child.status.then(() => true),
         new Promise<boolean>((resolve) => {

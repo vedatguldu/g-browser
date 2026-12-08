@@ -494,7 +494,9 @@ jobs:
   # =========================================================================
   build-and-smoke-test-windows:
     name: "5. Windows x64 Installer Build & UI Automation Smoke Test"
-    needs: [sync-and-prepare, a11y-and-brand-gate, security-gate, ci-verification]
+    # Runs in parallel with Stage 4 (ci-verification); Stage 6 still requires
+    # both Stage 4 and Stage 5 to pass before merging or publishing a release.
+    needs: [sync-and-prepare, a11y-and-brand-gate, security-gate]
     if: needs.sync-and-prepare.outputs.should_continue == 'true'
     runs-on: windows-latest
     timeout-minutes: 45

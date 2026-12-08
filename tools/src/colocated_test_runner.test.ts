@@ -19,7 +19,9 @@ import {
   captureWindowsReadyBrowser,
   clearBrowserTestControlPrefs,
   createWindowsAutoStartState,
+  filterByShard,
   parseOptions,
+  parseShard,
   parseWindowsListenerSnapshot,
   parseWindowsProcessSnapshot,
   reconcileWindowsFloorpOwnership,
@@ -254,6 +256,79 @@ Deno.test("parseOptions supports help mode", () => {
   assertEquals(options.help, true);
   assertEquals(options.timeoutMs, 1_800_000);
   assertEquals(options.startupTimeoutMs, 1_800_000);
+});
+
+Deno.test("parseOptions parses valid --shard and rejects invalid values", () => {
+  assertEquals(parseOptions([]).shard, undefined);
+  assertEquals(parseOptions(["--shard", "2/4"]).shard, { index: 2, total: 4 });
+  assertEquals(parseOptions(["--shard=1/1"]).shard, { index: 1, total: 1 });
+  assertEquals(parseShard(undefined), undefined);
+  assertEquals(parseShard("3/4"), { index: 3, total: 4 });
+
+  for (const bad of ["0/4", "5/4", "1/0", "abc", "1/2/3"]) {
+    assertThrows(
+      () => parseOptions(["--shard", bad]),
+      Error,
+      "Invalid --shard value",
+    );
+  }
+  assertThrows(
+    () => parseOptions(["--shard=-1/4"]),
+    Error,
+    "Invalid --shard value",
+  );
+  assertThrows(
+    () => parseShard("-1/4"),
+    Error,
+    "Invalid --shard value",
+  );
+});
+
+Deno.test("filterByShard creates an exact disjoint partition and pins downloaded Firefox wrappers to shard 1", () => {
+  const regular = [
+    "browser-features/chrome/common/a/test/1.test.ts",
+    "browser-features/chrome/common/workspaces/test/g1.test.ts",
+    "browser-features/chrome/common/workspaces/test/g2.test.ts",
+    "browser-features/chrome/common/workspaces/test/g3.test.ts",
+    "browser-features/chrome/common/workspaces/test/g4.test.ts",
+    "browser-features/modules/modules/m1.test.mts",
+    "browser-features/pages-settings/test/s1.test.ts",
+    "browser-features/pages-welcome/test/w1.test.ts",
+  ];
+  const downloaded = [
+    "browser-features/chrome/test/firefox-downloaded/generated/fx1.test.js",
+    "browser-features/chrome/test/firefox-downloaded/generated/fx2.test.js",
+  ];
+  const allWithDownloaded = [...regular, ...downloaded].sort((a, b) =>
+    a.localeCompare(b)
+  );
+
+  // Shard 1 runs with downloaded wrappers generated on disk; shards 2..4 run
+  // without generating downloaded wrappers. Together they must cover 100% of
+  // regular + downloaded tests with zero overlaps and zero omissions.
+  const shard1 = filterByShard(allWithDownloaded, { index: 1, total: 4 });
+  const shard2 = filterByShard(regular, { index: 2, total: 4 });
+  const shard3 = filterByShard(regular, { index: 3, total: 4 });
+  const shard4 = filterByShard(regular, { index: 4, total: 4 });
+
+  const combined = [...shard1, ...shard2, ...shard3, ...shard4];
+  assertEquals(combined.length, allWithDownloaded.length);
+  assertEquals(
+    [...combined].sort((a, b) => a.localeCompare(b)),
+    allWithDownloaded,
+  );
+  assertEquals(new Set(combined).size, allWithDownloaded.length);
+  assertEquals(
+    shard1.filter((f) => f.includes("firefox-downloaded/generated/")).length,
+    2,
+  );
+  // Heavy workspaces tests (4 consecutive files) must spread 1 per shard
+  for (const shard of [shard1, shard2, shard3, shard4]) {
+    assertEquals(
+      shard.filter((f) => f.includes("/workspaces/test/")).length,
+      1,
+    );
+  }
 });
 
 Deno.test("browser test control is versioned, expiring, and cleared by owner", async () => {

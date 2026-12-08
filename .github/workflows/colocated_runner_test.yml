@@ -229,21 +229,58 @@ jobs:
         run: deno test --allow-read --allow-write tools/runtime-lock/
 
   # Every native Runtime asset is independently downloaded, authenticated,
-  # extracted, and inspected. Only Linux x64 proceeds to executable browser CI.
+  # extracted, and inspected. Only Linux x64 proceeds to executable browser CI,
+  # sharded deterministically across 4 parallel Ubuntu runners (100% coverage).
   native-runtime:
     if: inputs.workspace_six_only != true && inputs.workspace_extended_only != true && inputs.workspace_restart_only != true
     needs: smoke
-    name: Native Runtime / ${{ matrix.runner }}
+    name: Native Runtime / ${{ matrix.runner }}${{ matrix.shard_label || '' }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
           - runner: ubuntu-24.04
+            shard_label: " (shard 1/4 + firefox)"
+            artifact_suffix: ubuntu-24.04-shard-1
             platform: linux
             architecture: x86_64
             browser_suite: true
+            shard: "1/4"
+            run_firefox_tests: true
+            run_mouse_e2e: false
+            run_runner_unit_tests: true
+          - runner: ubuntu-24.04
+            shard_label: " (shard 2/4 + e2e)"
+            artifact_suffix: ubuntu-24.04-shard-2
+            platform: linux
+            architecture: x86_64
+            browser_suite: true
+            shard: "2/4"
+            run_firefox_tests: false
+            run_mouse_e2e: true
+            run_runner_unit_tests: false
+          - runner: ubuntu-24.04
+            shard_label: " (shard 3/4)"
+            artifact_suffix: ubuntu-24.04-shard-3
+            platform: linux
+            architecture: x86_64
+            browser_suite: true
+            shard: "3/4"
+            run_firefox_tests: false
+            run_mouse_e2e: false
+            run_runner_unit_tests: false
+          - runner: ubuntu-24.04
+            shard_label: " (shard 4/4)"
+            artifact_suffix: ubuntu-24.04-shard-4
+            platform: linux
+            architecture: x86_64
+            browser_suite: true
+            shard: "4/4"
+            run_firefox_tests: false
+            run_mouse_e2e: false
+            run_runner_unit_tests: false
           - runner: ubuntu-24.04-arm
             platform: linux
             architecture: aarch64
@@ -313,7 +350,7 @@ jobs:
           install-native
 
       - name: Read locked Runtime source
-        if: matrix.browser_suite == true
+        if: matrix.run_firefox_tests == true
         id: runtime-lock
         shell: bash
         run: |
@@ -330,7 +367,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Checkout locked Floorp Runtime source
-        if: matrix.browser_suite == true
+        if: matrix.run_firefox_tests == true
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           repository: ${{ steps.runtime-lock.outputs.repository }}
@@ -340,7 +377,7 @@ jobs:
           persist-credentials: false
 
       - name: Verify locked Runtime source identity
-        if: matrix.browser_suite == true
+        if: matrix.run_firefox_tests == true
         shell: bash
         env:
           EXPECTED_COMMIT: ${{ steps.runtime-lock.outputs.commit }}
@@ -351,11 +388,11 @@ jobs:
           test "$(git -C _dist/floorp-runtime rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
 
       - name: Test helper signing identifiers against locked Runtime source
-        if: matrix.browser_suite == true
+        if: matrix.run_firefox_tests == true
         run: python3 tools/test_macos_signing_identifiers.py --runtime-root _dist/floorp-runtime -v
 
       - name: Collect locked Firefox browser tests
-        if: matrix.browser_suite == true
+        if: matrix.run_firefox_tests == true
         shell: bash
         env:
           RUNTIME_REF: ${{ steps.runtime-lock.outputs.ref }}
@@ -369,15 +406,15 @@ jobs:
             --source-ref "$RUNTIME_REF"
 
       - name: Triage locked Firefox browser tests
-        if: matrix.browser_suite == true
+        if: matrix.run_firefox_tests == true
         run: deno task firefox-tests:triage-browser
 
       - name: Prepare locked Firefox browser test wrappers
-        if: matrix.browser_suite == true
+        if: matrix.run_firefox_tests == true
         run: deno task firefox-tests:prepare-browser
 
       - name: Verify generated wrappers exist before browser startup
-        if: matrix.browser_suite == true
+        if: matrix.run_firefox_tests == true
         shell: bash
         run: |
           set -euo pipefail
@@ -459,6 +496,9 @@ jobs:
       - name: Run combined browser test suite against locked Runtime
         if: matrix.browser_suite == true
         shell: bash
+        env:
+          TEST_SHARD: ${{ matrix.shard || '' }}
+          RUN_MOUSE_E2E: ${{ matrix.run_mouse_e2e == true }}
         run: |
           set -euo pipefail
           mkdir -p _dist _dist/profile/test
@@ -467,8 +507,14 @@ jobs:
             _dist/profile/test/nora-tests-control.json \
             logs/test/latest.log
 
+          SHARD_ARGS=()
+          if [[ -n "${TEST_SHARD:-}" ]]; then
+            SHARD_ARGS=(--shard "$TEST_SHARD")
+          fi
+
           deno task test \
             --layer all \
+            "${SHARD_ARGS[@]}" \
             --timeout-ms 1800000 \
             --startup-timeout-ms 180000 \
             --no-autostart \
@@ -585,26 +631,28 @@ jobs:
             exit "$TEST_EXIT"
           fi
 
-          echo "[ci] $(date -u +%H:%M:%SZ) Running mouse_gesture_rocker_w3c_e2e.ts..."
-          timeout --foreground 180 deno run \
-            --allow-net=127.0.0.1 \
-            --allow-read=_dist \
-            tools/src/mouse_gesture_rocker_w3c_e2e.ts
-          echo "[ci] $(date -u +%H:%M:%SZ) Running mouse_gesture_drawn_w3c_e2e.ts..."
-          timeout --foreground 180 deno run \
-            --allow-net=127.0.0.1 \
-            --allow-read=_dist \
-            tools/src/mouse_gesture_drawn_w3c_e2e.ts
-          echo "[ci] $(date -u +%H:%M:%SZ) Running mouse_gesture_wheel_x11_e2e.ts..."
-          timeout --foreground 180 deno run \
-            --allow-net=127.0.0.1 \
-            --allow-read=_dist \
-            --allow-run=xdotool \
-            tools/src/mouse_gesture_wheel_x11_e2e.ts
-          echo "[ci] $(date -u +%H:%M:%SZ) All E2E scripts finished!"
+          if [[ "${RUN_MOUSE_E2E:-false}" == "true" ]]; then
+            echo "[ci] $(date -u +%H:%M:%SZ) Running mouse_gesture_rocker_w3c_e2e.ts..."
+            timeout --foreground 180 deno run \
+              --allow-net=127.0.0.1 \
+              --allow-read=_dist \
+              tools/src/mouse_gesture_rocker_w3c_e2e.ts
+            echo "[ci] $(date -u +%H:%M:%SZ) Running mouse_gesture_drawn_w3c_e2e.ts..."
+            timeout --foreground 180 deno run \
+              --allow-net=127.0.0.1 \
+              --allow-read=_dist \
+              tools/src/mouse_gesture_drawn_w3c_e2e.ts
+            echo "[ci] $(date -u +%H:%M:%SZ) Running mouse_gesture_wheel_x11_e2e.ts..."
+            timeout --foreground 180 deno run \
+              --allow-net=127.0.0.1 \
+              --allow-read=_dist \
+              --allow-run=xdotool \
+              tools/src/mouse_gesture_wheel_x11_e2e.ts
+            echo "[ci] $(date -u +%H:%M:%SZ) All E2E scripts finished!"
+          fi
 
       - name: Verify downloaded Firefox execution coverage
-        if: matrix.browser_suite == true
+        if: matrix.run_firefox_tests == true
         shell: bash
         run: |
           set -euo pipefail
@@ -642,15 +690,34 @@ jobs:
             }
           '
 
+      - name: Verify shard execution exit record
+        if: matrix.browser_suite == true && matrix.run_firefox_tests != true
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s logs/test/latest.log
+          deno eval '
+            const log = await Deno.readTextFile("logs/test/latest.log");
+            const exitCodes = log.match(/^\[META\] exitCode=.*$/gm) ?? [];
+            if (exitCodes.length !== 1 || exitCodes[0] !== "[META] exitCode=0") {
+              throw new Error(
+                `Expected one successful runner exit record, got ${JSON.stringify(exitCodes)}`,
+              );
+            }
+            if (!/Browser test result: [1-9]\d* passed, 0 failed/.test(log)) {
+              throw new Error("Expected non-zero passing shard test results with 0 failures");
+            }
+          '
+
       - name: Run runner unit tests
-        if: matrix.browser_suite == true
+        if: matrix.run_runner_unit_tests == true
         run: deno test -A tools/src/colocated_test_runner.test.ts
 
       - name: Upload browser integration evidence
         if: always() && matrix.browser_suite == true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: test-logs-${{ matrix.runner }}
+          name: test-logs-${{ matrix.artifact_suffix || matrix.runner }}
           path: |
             logs/test/latest.log
             _dist/ci-combined-browser-test.log

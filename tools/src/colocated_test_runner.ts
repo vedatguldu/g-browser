@@ -22,10 +22,16 @@ import {
   collectBrowserTestResultsFromPrefs,
 } from "./browser_test_collector.ts";
 
+export interface ShardConfig {
+  index: number;
+  total: number;
+}
+
 export interface RunnerOptions {
   near?: string;
   listOnly: boolean;
   layer: TestLayer;
+  shard?: ShardConfig;
   autoStart: boolean;
   timeoutMs: number;
   startupTimeoutMs: number;
@@ -53,6 +59,7 @@ const ALLOWED_LONG_OPTIONS = new Set([
   "near",
   "env",
   "layer",
+  "shard",
   "list",
   "no-autostart",
   "timeout-ms",
@@ -68,6 +75,7 @@ Options:
   --near, -n <path>              Run tests near a directory or source file
   --list, -l                     List resolved targets without executing
   --layer <all|chrome|esm|pages> Filter by test layer (default: all)
+  --shard <index>/<total>        Run deterministic shard (1-based index/total)
   --timeout-ms <ms>              Browser result collection timeout (default/max: 1800000)
   --startup-timeout-ms <ms>      Auto-start browser ready timeout (default/max: 1800000)
   --no-autostart                 Do not auto-start browser when unavailable
@@ -181,6 +189,75 @@ function discoverBrowserTests(): string[] {
     const relPath = path.relative(PROJECT_ROOT, absFile);
     return isBrowserDiscoverableTest(relPath);
   });
+}
+
+const DOWNLOADED_FIREFOX_GENERATED_MARKER =
+  "browser-features/chrome/test/firefox-downloaded/generated/";
+
+export function parseShard(
+  rawValue: string | undefined,
+): ShardConfig | undefined {
+  if (rawValue === undefined || rawValue.trim() === "") {
+    return undefined;
+  }
+
+  const match = /^(\d+)\/(\d+)$/.exec(rawValue.trim());
+  if (!match) {
+    throw new Error(
+      `Invalid --shard value: ${rawValue}. Use <index>/<total> with 1 <= index <= total.`,
+    );
+  }
+
+  const index = Number(match[1]);
+  const total = Number(match[2]);
+  if (
+    !Number.isInteger(index) ||
+    !Number.isInteger(total) ||
+    total < 1 ||
+    index < 1 ||
+    index > total
+  ) {
+    throw new Error(
+      `Invalid --shard value: ${rawValue}. Use <index>/<total> with 1 <= index <= total.`,
+    );
+  }
+
+  return { index, total };
+}
+
+export function filterByShard(
+  files: string[],
+  shard: ShardConfig | undefined,
+): string[] {
+  if (!shard || shard.total === 1) {
+    return files;
+  }
+
+  // Partition regular tests via round-robin so alphabetically adjacent heavy
+  // directories (such as workspaces/) distribute evenly across runners.
+  // Generated downloaded-Firefox wrappers are pinned to shard 1 so non-shard-1
+  // runners can skip Runtime source checkout without shifting modulo indices.
+  const selected: string[] = [];
+  let regularIndex = 0;
+  for (const file of files) {
+    const normalized = file.replaceAll("\\", "/");
+    const isDownloadedFirefox = normalized.includes(
+      DOWNLOADED_FIREFOX_GENERATED_MARKER,
+    );
+    if (isDownloadedFirefox) {
+      if (shard.index === 1) {
+        selected.push(file);
+      }
+      continue;
+    }
+
+    if (regularIndex % shard.total === shard.index - 1) {
+      selected.push(file);
+    }
+    regularIndex += 1;
+  }
+
+  return selected;
 }
 
 function filterByLayer(files: string[], layer: TestLayer): string[] {
@@ -316,7 +393,7 @@ export function parseOptions(args: string[]): RunnerOptions {
   ensureSupportedOptions(args);
 
   const parsed = parseArgs(args, {
-    string: ["near", "env", "layer", "timeout-ms", "startup-timeout-ms"],
+    string: ["near", "env", "layer", "shard", "timeout-ms", "startup-timeout-ms"],
     boolean: ["list", "no-autostart", "help"],
     alias: {
       n: "near",
@@ -360,6 +437,7 @@ export function parseOptions(args: string[]): RunnerOptions {
     near: parsed.near ?? positional[0],
     listOnly: Boolean(parsed.list),
     layer: parseLayer(parsed.layer),
+    shard: parseShard(parsed.shard),
     autoStart: parsed["no-autostart"] !== true,
     timeoutMs: parsePositiveIntegerMs(
       parsed["timeout-ms"],
@@ -1849,6 +1927,9 @@ function formatScope(options: RunnerOptions): string {
   if (options.layer !== "all") {
     scope.push(`layer: ${options.layer}`);
   }
+  if (options.shard) {
+    scope.push(`shard: ${options.shard.index}/${options.shard.total}`);
+  }
   return scope.length > 0 ? ` (${scope.join(", ")})` : "";
 }
 
@@ -2149,6 +2230,10 @@ async function main(): Promise<number> {
       "INFO",
       `Running browser integration tests (layer=${options.layer}${
         options.near ? `, near=${options.near}` : ""
+      }${
+        options.shard
+          ? `, shard=${options.shard.index}/${options.shard.total}`
+          : ""
       })`,
     );
     writeLine(
@@ -2162,6 +2247,7 @@ async function main(): Promise<number> {
     if (options.near) {
       testFiles = filterNear(testFiles, options.near);
     }
+    testFiles = filterByShard(testFiles, options.shard);
 
     if (testFiles.length === 0) {
       const scope = formatScope(options);
@@ -2184,7 +2270,8 @@ async function main(): Promise<number> {
     writeLine("INFO", "Waiting for browser test results via prefs file...");
 
     const runningBeforeConnect = await hasRunningTestBrowser();
-    const scopedRun = options.near !== undefined || options.layer !== "all";
+    const scopedRun = options.near !== undefined || options.layer !== "all" ||
+      options.shard !== undefined;
     if (runningBeforeConnect && scopedRun) {
       writeLine(
         "ERROR",

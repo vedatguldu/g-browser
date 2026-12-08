@@ -550,8 +550,26 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: python package_and_install.py --ci
 
+      - name: Detect Authenticode Code-Signing Configuration
+        id: codesign-mode
+        env:
+          PFX_B64: ${{ secrets.WINDOWS_CODESIGN_PFX_BASE64 }}
+          PFX_PASS: ${{ secrets.WINDOWS_CODESIGN_PFX_PASSWORD }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          TRUSTED_SIGNING_ENDPOINT: ${{ secrets.TRUSTED_SIGNING_ENDPOINT }}
+          TRUSTED_SIGNING_ACCOUNT: ${{ secrets.TRUSTED_SIGNING_ACCOUNT }}
+          TRUSTED_SIGNING_PROFILE: ${{ secrets.TRUSTED_SIGNING_PROFILE }}
+        run: |
+          if ($env:PFX_B64 -and $env:PFX_PASS) {
+            "mode=pfx" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          } elseif ($env:AZURE_CLIENT_ID -and $env:TRUSTED_SIGNING_ENDPOINT -and $env:TRUSTED_SIGNING_ACCOUNT -and $env:TRUSTED_SIGNING_PROFILE) {
+            "mode=trusted-signing" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          } else {
+            "mode=none" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          }
+
       - name: Authenticode Sign Windows Installer (PFX Certificate when configured)
-        if: ${{ secrets.WINDOWS_CODESIGN_PFX_BASE64 != '' && secrets.WINDOWS_CODESIGN_PFX_PASSWORD != '' }}
+        if: steps.codesign-mode.outputs.mode == 'pfx'
         env:
           PFX_B64: ${{ secrets.WINDOWS_CODESIGN_PFX_BASE64 }}
           PFX_PASS: ${{ secrets.WINDOWS_CODESIGN_PFX_PASSWORD }}
@@ -571,7 +589,7 @@ jobs:
           }
 
       - name: Authenticode Sign Windows Installer (Microsoft Trusted Signing when configured)
-        if: ${{ secrets.WINDOWS_CODESIGN_PFX_BASE64 == '' && secrets.AZURE_CLIENT_ID != '' && secrets.TRUSTED_SIGNING_ENDPOINT != '' && secrets.TRUSTED_SIGNING_ACCOUNT != '' && secrets.TRUSTED_SIGNING_PROFILE != '' }}
+        if: steps.codesign-mode.outputs.mode == 'trusted-signing'
         uses: azure/trusted-signing-action@v0.5.7
         env:
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}

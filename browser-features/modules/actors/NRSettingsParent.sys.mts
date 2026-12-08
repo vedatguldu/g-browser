@@ -75,7 +75,6 @@ export class NRSettingsParent extends JSWindowActorParent {
   constructor() {
     super();
   }
-  // deno-lint-ignore require-await
   async receiveMessage(
     message: { name: string; data?: unknown },
   ): Promise<unknown> {
@@ -129,6 +128,42 @@ export class NRSettingsParent extends JSWindowActorParent {
         );
         NativeAppRuntime.isAvailable();
         return AppLifecycle.getSettings();
+      }
+      case "getBrowserUpdateState": {
+        const { GBrowserUpdater } = ChromeUtils.importESModule(
+          "resource://noraneko/modules/NoranekoUpdateChecker.sys.mjs",
+        );
+        return GBrowserUpdater.getState();
+      }
+      case "checkForBrowserUpdates": {
+        const { GBrowserUpdater } = ChromeUtils.importESModule(
+          "resource://noraneko/modules/NoranekoUpdateChecker.sys.mjs",
+        );
+        return await GBrowserUpdater.checkForUpdates({ manual: true });
+      }
+      case "downloadBrowserUpdate": {
+        const { GBrowserUpdater } = ChromeUtils.importESModule(
+          "resource://noraneko/modules/NoranekoUpdateChecker.sys.mjs",
+        );
+        return await GBrowserUpdater.downloadUpdate();
+      }
+      case "applyBrowserUpdate": {
+        const { GBrowserUpdater } = ChromeUtils.importESModule(
+          "resource://noraneko/modules/NoranekoUpdateChecker.sys.mjs",
+        );
+        return await GBrowserUpdater.applyUpdate();
+      }
+      case "setBrowserUpdateAutoCheck": {
+        const { GBrowserUpdater } = ChromeUtils.importESModule(
+          "resource://noraneko/modules/NoranekoUpdateChecker.sys.mjs",
+        );
+        return GBrowserUpdater.setAutoCheck(Boolean(data?.enabled));
+      }
+      case "setBrowserUpdateAutoDownload": {
+        const { GBrowserUpdater } = ChromeUtils.importESModule(
+          "resource://noraneko/modules/NoranekoUpdateChecker.sys.mjs",
+        );
+        return GBrowserUpdater.setAutoDownload(Boolean(data?.enabled));
       }
       case "getBoolPref": {
         const name = data && typeof data.name === "string" ? data.name : null;

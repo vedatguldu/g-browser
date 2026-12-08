@@ -169,6 +169,20 @@ export function onFinalUIStartup(): void {
       error,
     );
   }
+
+  try {
+    const { GBrowserUpdater } = ChromeUtils.importESModule(
+      "resource://noraneko/modules/NoranekoUpdateChecker.sys.mjs",
+    ) as {
+      GBrowserUpdater: { initBackgroundChecks: () => void };
+    };
+    GBrowserUpdater.initBackgroundChecks();
+  } catch (error) {
+    console.error(
+      "[NoranekoStartup] update checker startup failed status message:",
+      error,
+    );
+  }
 }
 
 async function createDefaultUserChromeFiles(): Promise<void> {

@@ -1,5 +1,6 @@
 import { createBirpc } from "birpc";
 import type {
+  NRBrowserUpdateFunctions,
   NRContextMenuSettingsFunctions,
   NRSettingsAtomicPreferenceFunctions,
   NRSettingsParentFunctions,
@@ -10,6 +11,7 @@ import type {
 } from "../common/defines.ts";
 import type { ContextMenuCatalogSnapshot } from "#features-chrome/common/context-menu/types.ts";
 import type { NotesStorageFunctions } from "../common/notes-storage-types.ts";
+import type { GBrowserUpdateState } from "../common/update-utils.ts";
 import { HUB_DEV_PAGES } from "#libs/shared/dev-ports/defines.ts";
 import { launchDevPorts } from "../common/dev-port-offset.ts";
 
@@ -21,6 +23,7 @@ type SettingsPageParentFunctions =
   & NRSettingsParentFunctions
   & NRSettingsAtomicPreferenceFunctions
   & NRContextMenuSettingsFunctions
+  & NRBrowserUpdateFunctions
   & NotesStorageFunctions;
 
 export class NRSettingsChild extends JSWindowActorChild {
@@ -137,6 +140,44 @@ export class NRSettingsChild extends JSWindowActorChild {
         },
         getWebAppLifecycleSettings: () => {
           return this.sendQuery("getWebAppLifecycleSettings");
+        },
+        getBrowserUpdateState: (): Promise<GBrowserUpdateState> => {
+          return this.sendQuery("getBrowserUpdateState") as Promise<
+            GBrowserUpdateState
+          >;
+        },
+        checkForBrowserUpdates: (): Promise<GBrowserUpdateState> => {
+          return this.sendQuery("checkForBrowserUpdates") as Promise<
+            GBrowserUpdateState
+          >;
+        },
+        downloadBrowserUpdate: (): Promise<GBrowserUpdateState> => {
+          return this.sendQuery("downloadBrowserUpdate") as Promise<
+            GBrowserUpdateState
+          >;
+        },
+        applyBrowserUpdate: (): Promise<{
+          started: boolean;
+          error?: string;
+        }> => {
+          return this.sendQuery("applyBrowserUpdate") as Promise<{
+            started: boolean;
+            error?: string;
+          }>;
+        },
+        setBrowserUpdateAutoCheck: (
+          enabled: boolean,
+        ): Promise<GBrowserUpdateState> => {
+          return this.sendQuery("setBrowserUpdateAutoCheck", {
+            enabled,
+          }) as Promise<GBrowserUpdateState>;
+        },
+        setBrowserUpdateAutoDownload: (
+          enabled: boolean,
+        ): Promise<GBrowserUpdateState> => {
+          return this.sendQuery("setBrowserUpdateAutoDownload", {
+            enabled,
+          }) as Promise<GBrowserUpdateState>;
         },
         getBoolPref: (prefName: string): Promise<boolean | null> => {
           return this.NRSPrefGet({ prefName, prefType: "boolean" });

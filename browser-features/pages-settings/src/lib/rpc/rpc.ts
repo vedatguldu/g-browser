@@ -1,10 +1,12 @@
 import type {
+  NRBrowserUpdateFunctions,
   NRContextMenuSettingsFunctions,
   NRSettingsAtomicPreferenceFunctions,
   NRSettingsParentFunctions,
   PrefCompareAndSetResult,
   PrefReadResult,
 } from "../../../../modules/common/defines.ts";
+import type { GBrowserUpdateState } from "../../../../modules/common/update-utils.ts";
 import type { ContextMenuCatalogSnapshot } from "#features-chrome/common/context-menu/types.ts";
 import { createBirpc } from "birpc";
 import { isDevLaunchPage } from "../../../../../libs/ui/settings-rpc-origin.ts";
@@ -14,7 +16,22 @@ import type { AppLifecycleSettings } from "#libs/pwa/appLifecycleTypes.ts";
 type SettingsPageParentFunctions =
   & NRSettingsParentFunctions
   & NRSettingsAtomicPreferenceFunctions
-  & NRContextMenuSettingsFunctions;
+  & NRContextMenuSettingsFunctions
+  & NRBrowserUpdateFunctions;
+
+interface GBrowserUpdaterModule {
+  GBrowserUpdater: {
+    getState(): GBrowserUpdateState;
+    checkForUpdates(options?: {
+      manual?: boolean;
+      autoDownloadIfEnabled?: boolean;
+    }): Promise<GBrowserUpdateState>;
+    downloadUpdate(): Promise<GBrowserUpdateState>;
+    applyUpdate(): Promise<{ started: boolean; error?: string }>;
+    setAutoCheck(enabled: boolean): GBrowserUpdateState;
+    setAutoDownload(enabled: boolean): GBrowserUpdateState;
+  };
+}
 
 interface ContextMenuCatalogServiceModule {
   ContextMenuCatalogService: {
@@ -201,6 +218,42 @@ const directServicesFunctions: SettingsPageParentFunctions = {
       "resource://noraneko/modules/context-menu/ContextMenuCatalogService.sys.mjs",
     ) as ContextMenuCatalogServiceModule;
     return Promise.resolve(ContextMenuCatalogService.getRevision());
+  },
+  getBrowserUpdateState: () => {
+    const { GBrowserUpdater } = ChromeUtils.importESModule(
+      "resource://noraneko/modules/NoranekoUpdateChecker.sys.mjs",
+    ) as GBrowserUpdaterModule;
+    return Promise.resolve(GBrowserUpdater.getState());
+  },
+  checkForBrowserUpdates: () => {
+    const { GBrowserUpdater } = ChromeUtils.importESModule(
+      "resource://noraneko/modules/NoranekoUpdateChecker.sys.mjs",
+    ) as GBrowserUpdaterModule;
+    return GBrowserUpdater.checkForUpdates({ manual: true });
+  },
+  downloadBrowserUpdate: () => {
+    const { GBrowserUpdater } = ChromeUtils.importESModule(
+      "resource://noraneko/modules/NoranekoUpdateChecker.sys.mjs",
+    ) as GBrowserUpdaterModule;
+    return GBrowserUpdater.downloadUpdate();
+  },
+  applyBrowserUpdate: () => {
+    const { GBrowserUpdater } = ChromeUtils.importESModule(
+      "resource://noraneko/modules/NoranekoUpdateChecker.sys.mjs",
+    ) as GBrowserUpdaterModule;
+    return GBrowserUpdater.applyUpdate();
+  },
+  setBrowserUpdateAutoCheck: (enabled) => {
+    const { GBrowserUpdater } = ChromeUtils.importESModule(
+      "resource://noraneko/modules/NoranekoUpdateChecker.sys.mjs",
+    ) as GBrowserUpdaterModule;
+    return Promise.resolve(GBrowserUpdater.setAutoCheck(enabled));
+  },
+  setBrowserUpdateAutoDownload: (enabled) => {
+    const { GBrowserUpdater } = ChromeUtils.importESModule(
+      "resource://noraneko/modules/NoranekoUpdateChecker.sys.mjs",
+    ) as GBrowserUpdaterModule;
+    return Promise.resolve(GBrowserUpdater.setAutoDownload(enabled));
   },
   getBoolPref: (prefName) => {
     if (Services.prefs.getPrefType(prefName) !== Services.prefs.PREF_BOOL) {

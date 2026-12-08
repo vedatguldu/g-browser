@@ -26,6 +26,7 @@ import {
   Zap,
 } from "lucide-react";
 import { ConfirmModal } from "@/components/common/ConfirmModal.tsx";
+import { BrowserUpdateCard } from "./BrowserUpdateCard.tsx";
 import { ReleaseNotesSettings } from "./ReleaseNotesSettings.tsx";
 
 interface ActiveExperiment {
@@ -303,6 +304,7 @@ export default function Page() {
       </div>
 
       <div className="flex flex-col gap-8 pl-6">
+        <BrowserUpdateCard />
         <ReleaseNotesSettings />
         <Card>
           <CardHeader>

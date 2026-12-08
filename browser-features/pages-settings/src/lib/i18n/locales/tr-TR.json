@@ -498,6 +498,31 @@
         "disabled": "Devre dışı",
         "control": "Kontrol Grubu"
       }
+    },
+    "browserUpdate": {
+      "title": "G-Browser Güncellemeleri",
+      "description": "SHA-256 doğrulamalı sürümlerle G-Browser tarayıcınızı otomatik olarak güncel tutun.",
+      "currentVersion": "Kurulu sürüm: {{version}}",
+      "idle": "En yeni G-Browser sürümü için GitHub Releases kaynağını denetleyin.",
+      "checking": "G-Browser güncellemeleri denetleniyor…",
+      "upToDate": "G-Browser güncel.",
+      "available": "Yeni sürüm mevcut: {{version}}",
+      "downloading": "Güncelleme indiriliyor… {{downloaded}} / {{total}} (%{{percent}})",
+      "verifying": "SHA-256 paket bütünlüğü doğrulanıyor…",
+      "readyToRestart": "G-Browser {{version}} indirildi ve doğrulandı. Güncellemeyi tamamlamak için yeniden başlatın.",
+      "restarting": "Doğrulanmış güncelleyici başlatılıyor ve G-Browser yeniden açılıyor…",
+      "checkFailed": "Güncellemeler denetlenemedi. Lütfen daha sonra tekrar deneyin.",
+      "downloadFailed": "Güncelleme indirme veya SHA-256 doğrulaması başarısız oldu.",
+      "applyFailed": "Güncelleme kurulumu başlatılamadı.",
+      "lastChecked": "Son denetim: {{time}}",
+      "checkButton": "Güncellemeleri Denetle",
+      "downloadButton": "{{version}} İndir",
+      "restartButton": "Yeniden Başlat ve Güncelle",
+      "releaseNotesButton": "Sürüm Notları",
+      "autoCheckLabel": "Güncellemeleri otomatik olarak denetle",
+      "autoCheckDescription": "G-Browser açıldıktan sonra arka planda düzenli olarak yeni sürümleri kontrol eder.",
+      "autoDownloadLabel": "Yeni güncellemeleri arka planda otomatik indir ve doğrula",
+      "autoDownloadDescription": "Yeni sürümleri sessizce indirip SHA-256 ile doğrular; tek tıkla yeniden başlatıp güncelleyebilirsiniz."
     }
   },
   "common": {

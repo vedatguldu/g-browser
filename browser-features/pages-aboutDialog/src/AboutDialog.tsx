@@ -53,7 +53,117 @@ type UpdatePanel =
 interface UpdateStatus {
   panel: UpdatePanel;
   downloadProgress?: string;
+  downloadPercent?: number;
   availableVersion?: string;
+  releaseNotesUrl?: string;
+  errorDetail?: string;
+}
+
+interface GBrowserUpdateSnapshot {
+  phase:
+    | "idle"
+    | "checking"
+    | "upToDate"
+    | "available"
+    | "downloading"
+    | "verifying"
+    | "readyToRestart"
+    | "restarting"
+    | "checkFailed"
+    | "downloadFailed";
+  currentVersion: string;
+  availableVersion: string | null;
+  releaseNotesUrl: string | null;
+  downloadedBytes: number;
+  totalBytes: number;
+  percent: number;
+  errorMessage: string | null;
+  canAutoInstall: boolean;
+}
+
+interface GBrowserUpdaterApi {
+  getState(): GBrowserUpdateSnapshot;
+  subscribe(listener: (state: GBrowserUpdateSnapshot) => void): () => void;
+  checkForUpdates(options?: {
+    manual?: boolean;
+    autoDownloadIfEnabled?: boolean;
+  }): Promise<GBrowserUpdateSnapshot>;
+  downloadUpdate(): Promise<GBrowserUpdateSnapshot>;
+  applyUpdate(): Promise<{ started: boolean; error?: string }>;
+}
+
+function formatSizeMb(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 MB";
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function mapUpdaterSnapshot(snapshot: GBrowserUpdateSnapshot): UpdateStatus {
+  switch (snapshot.phase) {
+    case "checking":
+      return { panel: "checking" };
+    case "upToDate":
+      return {
+        panel: "upToDate",
+        releaseNotesUrl: snapshot.releaseNotesUrl ?? undefined,
+      };
+    case "available":
+      return {
+        panel: "available",
+        availableVersion: snapshot.availableVersion
+          ? `v${snapshot.availableVersion}`
+          : undefined,
+        releaseNotesUrl: snapshot.releaseNotesUrl ?? undefined,
+      };
+    case "downloading": {
+      const progressText =
+        snapshot.totalBytes > 0
+          ? `${formatSizeMb(snapshot.downloadedBytes)} / ${formatSizeMb(snapshot.totalBytes)} (${snapshot.percent}%)`
+          : formatSizeMb(snapshot.downloadedBytes);
+      return {
+        panel: "downloading",
+        downloadProgress: progressText,
+        downloadPercent: snapshot.percent,
+        availableVersion: snapshot.availableVersion
+          ? `v${snapshot.availableVersion}`
+          : undefined,
+      };
+    }
+    case "verifying":
+      return {
+        panel: "applying",
+        downloadPercent: 100,
+        availableVersion: snapshot.availableVersion
+          ? `v${snapshot.availableVersion}`
+          : undefined,
+      };
+    case "readyToRestart":
+      return {
+        panel: "readyToRestart",
+        availableVersion: snapshot.availableVersion
+          ? `v${snapshot.availableVersion}`
+          : undefined,
+        releaseNotesUrl: snapshot.releaseNotesUrl ?? undefined,
+      };
+    case "restarting":
+      return { panel: "restarting" };
+    case "checkFailed":
+      return {
+        panel: "checkFailed",
+        errorDetail: snapshot.errorMessage ?? undefined,
+      };
+    case "downloadFailed":
+      return {
+        panel: "downloadFailed",
+        availableVersion: snapshot.availableVersion
+          ? `v${snapshot.availableVersion}`
+          : undefined,
+        releaseNotesUrl: snapshot.releaseNotesUrl ?? undefined,
+        errorDetail: snapshot.errorMessage ?? undefined,
+      };
+    default:
+      return { panel: "idle" };
+  }
 }
 
 // ─── Update status → human-readable text ──────────────────────────────────────
@@ -108,8 +218,7 @@ export function AboutDialog() {
     panel: "noUpdater",
   });
 
-  // deno-lint-ignore no-explicit-any
-  const appUpdaterRef = useRef<any>(null);
+  const updaterRef = useRef<GBrowserUpdaterApi | null>(null);
   const actionButtonRef = useRef<HTMLButtonElement>(null);
 
   const AppConstants = useMemo(() => {
@@ -135,6 +244,8 @@ export function AboutDialog() {
     };
     globalThis.addEventListener("keydown", onKeydown);
 
+    let unsubscribe: (() => void) | null = null;
+
     try {
       const defaults = Services.prefs.getDefaultBranch(null);
       const dId = defaults.getCharPref("distribution.id", "");
@@ -147,7 +258,21 @@ export function AboutDialog() {
       }
 
       const rawVersion = Services.appinfo.version;
-      setVersion(AppConstants.MOZ_APP_VERSION_DISPLAY);
+      let gbrowserVersion = "";
+      try {
+        const { NoranekoConstants } = ChromeUtils.importESModule(
+          "resource://noraneko/modules/NoranekoConstants.sys.mjs",
+        );
+        if (
+          NoranekoConstants?.version2 &&
+          NoranekoConstants.version2 !== "undefined"
+        ) {
+          gbrowserVersion = String(NoranekoConstants.version2);
+        }
+      } catch (err) {
+        console.debug("[AboutDialog] NoranekoConstants unavailable:", err);
+      }
+      setVersion(gbrowserVersion || AppConstants.MOZ_APP_VERSION_DISPLAY);
       if (/a\d+$/.test(rawVersion)) setIsNightly(true);
       if (AppConstants.IS_ESR) setIsEsr(true);
 
@@ -158,78 +283,45 @@ export function AboutDialog() {
         const url = Services.urlFormatter.formatURLPref(
           "app.releaseNotesURL.aboutDialog",
         );
-        if (url !== "about:blank") setReleaseNotesUrl(url);
+        if (url && url !== "about:blank") {
+          setReleaseNotesUrl(url);
+        } else {
+          setReleaseNotesUrl("https://vedatguldu.github.io/g-browser/release-notes.html");
+        }
+      } else {
+        setReleaseNotesUrl("https://vedatguldu.github.io/g-browser/release-notes.html");
       }
 
-      if (!AppConstants.MOZ_UPDATER) return;
+      const { GBrowserUpdater } = ChromeUtils.importESModule(
+        "resource://noraneko/modules/NoranekoUpdateChecker.sys.mjs",
+      ) as { GBrowserUpdater?: GBrowserUpdaterApi };
 
-      const { AppUpdater } = ChromeUtils.importESModule(
-        "resource://gre/modules/AppUpdater.sys.mjs",
-      );
-      const { DownloadUtils } = ChromeUtils.importESModule(
-        "resource://gre/modules/DownloadUtils.sys.mjs",
-      );
-      const updater = new AppUpdater();
-      appUpdaterRef.current = updater;
-
-      // deno-lint-ignore no-explicit-any
-      const onUpdate = (status: any, ...args: any[]) => {
-        switch (status) {
-          case AppUpdater.STATUS.UPDATE_DISABLED_BY_POLICY:
-            setUpdateStatus({ panel: "policyDisabled" });
-            break;
-          case AppUpdater.STATUS.READY_FOR_RESTART:
-            setUpdateStatus({ panel: "readyToRestart" });
-            break;
-          case AppUpdater.STATUS.DOWNLOADING: {
-            const [progress = 0] = args;
-            const max = updater.update?.selectedPatch?.size ?? -1;
-            setUpdateStatus({
-              panel: "downloading",
-              downloadProgress: DownloadUtils.getTransferTotal(progress, max),
-            });
-            break;
-          }
-          case AppUpdater.STATUS.STAGING:
-            setUpdateStatus({ panel: "applying" });
-            break;
-          case AppUpdater.STATUS.CHECKING:
-            setUpdateStatus({ panel: "checking" });
-            break;
-          case AppUpdater.STATUS.CHECKING_FAILED:
-            setUpdateStatus({ panel: "checkFailed" });
-            break;
-          case AppUpdater.STATUS.NO_UPDATES_FOUND:
-            setUpdateStatus({ panel: "upToDate" });
-            break;
-          case AppUpdater.STATUS.DOWNLOAD_AND_INSTALL:
-            setUpdateStatus({
-              panel: "available",
-              availableVersion: updater.update?.displayVersion,
-            });
-            break;
-          case AppUpdater.STATUS.DOWNLOAD_FAILED:
-            setUpdateStatus({ panel: "downloadFailed" });
-            break;
-          case AppUpdater.STATUS.NEVER_CHECKED:
-            setUpdateStatus({ panel: "idle" });
-            break;
-          default:
-            setUpdateStatus({ panel: "noUpdater" });
+      if (GBrowserUpdater) {
+        updaterRef.current = GBrowserUpdater;
+        unsubscribe = GBrowserUpdater.subscribe((snapshot) => {
+          setUpdateStatus(mapUpdaterSnapshot(snapshot));
+        });
+        const initial = GBrowserUpdater.getState();
+        if (
+          initial.phase === "idle" ||
+          initial.phase === "upToDate" ||
+          initial.phase === "checkFailed"
+        ) {
+          void GBrowserUpdater.checkForUpdates({ manual: true });
         }
-      };
-
-      updater.addListener(onUpdate);
-      updater.check();
-      return () => {
-        updater.removeListener(onUpdate);
-        updater.stop();
-        globalThis.removeEventListener("keydown", onKeydown);
-      };
+      }
     } catch (e) {
-      console.warn("[AboutDialog] Failed to initialize AppUpdater status message:", e);
+      console.warn(
+        "[AboutDialog] Failed to initialize GBrowserUpdater status message:",
+        e,
+      );
+      setUpdateStatus({ panel: "idle" });
     }
-    return () => globalThis.removeEventListener("keydown", onKeydown);
+
+    return () => {
+      unsubscribe?.();
+      globalThis.removeEventListener("keydown", onKeydown);
+    };
   }, [AppConstants]);
 
   useEffect(() => {
@@ -238,41 +330,14 @@ export function AboutDialog() {
 
   // ── Actions ─────────────────────────────────────────────────────────────────
 
-  const checkForUpdates = () => appUpdaterRef.current?.check();
-  const downloadUpdate = () => appUpdaterRef.current?.allowUpdateDownload();
-
+  const checkForUpdates = () => {
+    void updaterRef.current?.checkForUpdates({ manual: true });
+  };
+  const downloadUpdate = () => {
+    void updaterRef.current?.downloadUpdate();
+  };
   const restartToUpdate = () => {
-    const aus = Cc["@mozilla.org/updates/update-service;1"].getService(
-      Ci.nsIApplicationUpdateService,
-    );
-    if (aus.currentState !== Ci.nsIApplicationUpdateService.STATE_PENDING)
-      return;
-
-    setUpdateStatus({ panel: "restarting" });
-
-    const cancelQuit = Cc["@mozilla.org/supports-PRBool;1"].createInstance(
-      Ci.nsISupportsPRBool,
-    );
-    Services.obs.notifyObservers(
-      cancelQuit,
-      "quit-application-requested",
-      "restart",
-    );
-    if (cancelQuit.data) {
-      setUpdateStatus({ panel: "readyToRestart" });
-      return;
-    }
-
-    if (Services.appinfo.inSafeMode) {
-      Services.startup.restartInSafeMode(Ci.nsIAppStartup.eAttemptQuit);
-      return;
-    }
-    if (
-      !Services.startup.quit(
-        Ci.nsIAppStartup.eAttemptQuit | Ci.nsIAppStartup.eRestart,
-      )
-    )
-      setUpdateStatus({ panel: "readyToRestart" });
+    void updaterRef.current?.applyUpdate();
   };
 
   // ── Update UI ───────────────────────────────────────────────────────────────
@@ -290,32 +355,84 @@ export function AboutDialog() {
         </button>
       );
 
+    if (updateStatus.panel === "upToDate")
+      return (
+        <div class="ad-error-col">
+          <div class="ad-update-row" role="status" aria-live="polite">
+            <span class="ad-status-ok">{t("aboutDialog.update.upToDate")}</span>
+          </div>
+          <button
+            type="button"
+            class="ad-btn ad-btn-ghost"
+            onClick={checkForUpdates}
+          >
+            {t("aboutDialog.update.idle")}
+          </button>
+        </div>
+      );
+
     if (updateStatus.panel === "available")
       return (
-        <button
-          type="button"
-          ref={actionButtonRef}
-          class="ad-btn ad-btn-primary"
-          onClick={downloadUpdate}
-        >
-          {t("aboutDialog.update.available", {
-            version: updateStatus.availableVersion
-              ? ` (${updateStatus.availableVersion})`
-              : "",
-          })}
-        </button>
+        <div class="ad-update-actions">
+          <button
+            type="button"
+            ref={actionButtonRef}
+            class="ad-btn ad-btn-primary"
+            onClick={downloadUpdate}
+          >
+            {t("aboutDialog.update.available", {
+              version: updateStatus.availableVersion
+                ? `(${updateStatus.availableVersion})`
+                : "",
+            })}
+          </button>
+        </div>
+      );
+
+    if (updateStatus.panel === "downloading")
+      return (
+        <div class="ad-progress-wrap" role="status" aria-live="polite" aria-busy>
+          <div class="ad-update-row">
+            <div class="ad-spinner" aria-hidden="true" />
+            <span class="ad-status-text">
+              {t("aboutDialog.update.downloading", {
+                progress: updateStatus.downloadProgress ?? "",
+              })}
+            </span>
+          </div>
+          <div
+            class="ad-progress-track"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={updateStatus.downloadPercent ?? 0}
+            aria-label={t("aboutDialog.update.downloading", {
+              progress: updateStatus.downloadProgress ?? "",
+            })}
+          >
+            <div
+              class="ad-progress-fill"
+              style={{ width: `${Math.max(4, updateStatus.downloadPercent ?? 0)}%` }}
+            />
+          </div>
+        </div>
       );
 
     if (updateStatus.panel === "readyToRestart")
       return (
-        <button
-          type="button"
-          ref={actionButtonRef}
-          class="ad-btn ad-btn-primary"
-          onClick={restartToUpdate}
-        >
-          {t("aboutDialog.update.restartToApply")}
-        </button>
+        <div class="ad-error-col">
+          <span class="ad-status-ok" role="status" aria-live="polite">
+            {t("aboutDialog.update.readyToRestart")}
+          </span>
+          <button
+            type="button"
+            ref={actionButtonRef}
+            class="ad-btn ad-btn-primary"
+            onClick={restartToUpdate}
+          >
+            {t("aboutDialog.update.restartToApply")}
+          </button>
+        </div>
       );
 
     if (
@@ -327,14 +444,34 @@ export function AboutDialog() {
           <span role="alert" class="ad-status-err">
             {updateLabel(updateStatus, t).text}
           </span>
-          <button
-            type="button"
-            ref={actionButtonRef}
-            class="ad-btn ad-btn-ghost"
-            onClick={checkForUpdates}
-          >
-            {t("aboutDialog.update.tryAgain")}
-          </button>
+          <div class="ad-update-actions">
+            <button
+              type="button"
+              ref={actionButtonRef}
+              class="ad-btn ad-btn-ghost"
+              aria-label={t("aboutDialog.update.tryAgain")}
+              onClick={
+                updateStatus.panel === "downloadFailed"
+                  ? downloadUpdate
+                  : checkForUpdates
+              }
+            >
+              {t("aboutDialog.update.tryAgain")}
+            </button>
+            <button
+              type="button"
+              class="ad-btn ad-btn-ghost"
+              aria-label={`GitHub (${t("aboutDialog.opensExternal", { defaultValue: "opens external link" })})`}
+              onClick={() =>
+                openExternalUrl(
+                  updateStatus.releaseNotesUrl ??
+                    "https://github.com/vedatguldu/g-browser/releases/latest",
+                )
+              }
+            >
+              GitHub
+            </button>
+          </div>
         </div>
       );
 
@@ -342,16 +479,8 @@ export function AboutDialog() {
     if (!text) return null;
     return (
       <div class="ad-update-row" role="status" aria-live="polite" aria-busy={busy}>
-        {busy && <div class="ad-spinner" />}
-        <span
-          class={
-            updateStatus.panel === "upToDate"
-              ? "ad-status-ok"
-              : "ad-status-text"
-          }
-        >
-          {text}
-        </span>
+        {busy && <div class="ad-spinner" aria-hidden="true" />}
+        <span class="ad-status-text">{text}</span>
       </div>
     );
   };

@@ -729,5 +729,12 @@
   "adshield-title": "AdShield Privacy Guard",
   "adshield-tooltip": "AdShield: Ad and Tracker Blocker",
   "media-downloader-title": "Downloadable Media",
-  "media-downloader-tooltip": "Media and Video Downloader"
+  "media-downloader-tooltip": "Media and Video Downloader",
+  "updateNotifier": {
+    "checkForUpdates": "Check for G-Browser Updates…",
+    "readyMessage": "G-Browser {{version}} is ready. Restart to complete the update.",
+    "restartNow": "Restart Now",
+    "releaseNotes": "Release Notes",
+    "later": "Later"
+  }
 }

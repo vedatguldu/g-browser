@@ -498,6 +498,31 @@
         "disabled": "Disabled",
         "control": "Control"
       }
+    },
+    "browserUpdate": {
+      "title": "G-Browser Updates",
+      "description": "Keep G-Browser up to date automatically with SHA-256 verified releases.",
+      "currentVersion": "Current version: {{version}}",
+      "idle": "Check GitHub Releases for the latest G-Browser version.",
+      "checking": "Checking for G-Browser updates…",
+      "upToDate": "G-Browser is up to date.",
+      "available": "A new version is available: {{version}}",
+      "downloading": "Downloading update… {{downloaded}} / {{total}} ({{percent}}%)",
+      "verifying": "Verifying SHA-256 package integrity…",
+      "readyToRestart": "G-Browser {{version}} is downloaded and verified. Restart to complete the update.",
+      "restarting": "Launching verified updater and restarting G-Browser…",
+      "checkFailed": "Could not check for updates. Please try again later.",
+      "downloadFailed": "Update download or SHA-256 verification failed.",
+      "applyFailed": "Could not launch update installer.",
+      "lastChecked": "Last checked: {{time}}",
+      "checkButton": "Check for Updates",
+      "downloadButton": "Download {{version}}",
+      "restartButton": "Restart and Update",
+      "releaseNotesButton": "Release Notes",
+      "autoCheckLabel": "Automatically check for updates",
+      "autoCheckDescription": "Check GitHub Releases periodically in the background after G-Browser starts.",
+      "autoDownloadLabel": "Automatically download and verify updates in the background",
+      "autoDownloadDescription": "Download and SHA-256 verify new installers silently so you can update with a single restart."
     }
   },
   "common": {

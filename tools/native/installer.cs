@@ -944,6 +944,11 @@ public class WizardOptions {
     public bool RegisterAsDefaultBrowser = true;
     public bool OptimizeSystemAndLangCache = true;
     public bool LaunchAfterInstall = true;
+
+    // Self-Update
+    public bool InPlaceUpdate = false;
+    public bool RelaunchAfterSilent = false;
+    public int WaitPid = 0;
 }
 
 public static class SystemPreflightService {
@@ -1298,11 +1303,25 @@ static class Program {
         Application.SetCompatibleTextRenderingDefault(false);
 
         bool silent = false;
+        bool inPlaceUpdate = false;
+        bool relaunchAfterSilent = false;
+        int waitPid = 0;
         foreach (var arg in args) {
             if (arg.Equals("/S", StringComparison.OrdinalIgnoreCase) ||
                 arg.Equals("-s", StringComparison.OrdinalIgnoreCase) ||
                 arg.Equals("--silent", StringComparison.OrdinalIgnoreCase)) {
                 silent = true;
+            } else if (arg.Equals("/UPDATE", StringComparison.OrdinalIgnoreCase) ||
+                       arg.Equals("--update", StringComparison.OrdinalIgnoreCase)) {
+                inPlaceUpdate = true;
+            } else if (arg.Equals("--relaunch", StringComparison.OrdinalIgnoreCase) ||
+                       arg.Equals("/RELAUNCH", StringComparison.OrdinalIgnoreCase)) {
+                relaunchAfterSilent = true;
+            } else if (arg.StartsWith("--wait-pid=", StringComparison.OrdinalIgnoreCase)) {
+                int parsedPid;
+                if (int.TryParse(arg.Substring("--wait-pid=".Length), out parsedPid) && parsedPid > 0) {
+                    waitPid = parsedPid;
+                }
             }
         }
 
@@ -1314,18 +1333,68 @@ static class Program {
             "G-Browser"
         );
 
+        if (inPlaceUpdate) {
+            try {
+                using (var unKey = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\G-Browser")) {
+                    if (unKey != null) {
+                        var savedLoc = unKey.GetValue("InstallLocation") as string;
+                        if (!string.IsNullOrWhiteSpace(savedLoc) && Directory.Exists(savedLoc)) {
+                            defaultTarget = savedLoc;
+                        }
+                    }
+                }
+            } catch (Exception ex) {
+                Trace.WriteLine("[G-Browser Setup] Registry InstallLocation lookup skipped: " + ex.Message);
+            }
+        }
+
         var options = new WizardOptions {
             TargetDir = defaultTarget,
             Locale = initialLocale,
-            InstallMode = SystemPreflightService.HasExistingInstallation(defaultTarget)
+            InstallMode = (inPlaceUpdate || SystemPreflightService.HasExistingInstallation(defaultTarget))
                 ? InstallModeType.UpdateOrRepair
-                : InstallModeType.Standard
+                : InstallModeType.Standard,
+            InPlaceUpdate = inPlaceUpdate,
+            RelaunchAfterSilent = relaunchAfterSilent,
+            WaitPid = waitPid,
+            EnableMigration = !inPlaceUpdate
         };
 
         if (silent) {
+            string logDir = Path.Combine(Path.GetTempPath(), "G-Browser-Update");
+            string logFile = Path.Combine(logDir, "last-update.log");
             try {
+                Directory.CreateDirectory(logDir);
+                File.AppendAllText(
+                    logFile,
+                    "[" + DateTime.UtcNow.ToString("o") + "] Starting silent " +
+                    (inPlaceUpdate ? "update" : "install") + " into " + options.TargetDir + Environment.NewLine
+                );
                 DoInstall(options, null);
-            } catch {}
+                File.AppendAllText(
+                    logFile,
+                    "[" + DateTime.UtcNow.ToString("o") + "] Completed successfully." + Environment.NewLine
+                );
+                if (options.RelaunchAfterSilent) {
+                    string exePath = Path.Combine(options.TargetDir, "g-browser.exe");
+                    if (File.Exists(exePath)) {
+                        Process.Start(new ProcessStartInfo {
+                            FileName = exePath,
+                            WorkingDirectory = options.TargetDir,
+                            UseShellExecute = true
+                        });
+                    }
+                }
+            } catch (Exception ex) {
+                try {
+                    Directory.CreateDirectory(logDir);
+                    File.AppendAllText(
+                        logFile,
+                        "[" + DateTime.UtcNow.ToString("o") + "] ERROR: " + ex.ToString() + Environment.NewLine
+                    );
+                } catch {}
+                Environment.ExitCode = 1;
+            }
             return;
         }
 
@@ -1337,11 +1406,40 @@ static class Program {
         InstallerLocale locale = options.Locale ?? LocalizationManager.SupportedLocales[0];
         string targetDir = options.TargetDir;
 
+        if (options.WaitPid > 0) {
+            try {
+                using (var parentProc = Process.GetProcessById(options.WaitPid)) {
+                    if (!parentProc.HasExited) {
+                        parentProc.WaitForExit(15000);
+                    }
+                }
+            } catch (ArgumentException) {
+                // Parent browser process already exited cleanly.
+            } catch (Exception ex) {
+                Trace.WriteLine("[G-Browser Setup] WaitPid notice: " + ex.Message);
+            }
+            System.Threading.Thread.Sleep(500);
+        }
+
         foreach (var p in Process.GetProcessesByName("g-browser")) {
-            try { p.Kill(); p.WaitForExit(2000); } catch {}
+            try {
+                if (!p.WaitForExit(3000)) {
+                    p.Kill();
+                    p.WaitForExit(3000);
+                }
+            } catch (Exception ex) {
+                Trace.WriteLine("[G-Browser Setup] g-browser process cleanup notice: " + ex.Message);
+            }
         }
         foreach (var p in Process.GetProcessesByName("floorp")) {
-            try { p.Kill(); p.WaitForExit(2000); } catch {}
+            try {
+                if (!p.WaitForExit(3000)) {
+                    p.Kill();
+                    p.WaitForExit(3000);
+                }
+            } catch (Exception ex) {
+                Trace.WriteLine("[G-Browser Setup] floorp process cleanup notice: " + ex.Message);
+            }
         }
 
         if (!Directory.Exists(targetDir)) {
@@ -1370,7 +1468,18 @@ static class Program {
                         if (!Directory.Exists(dir)) {
                             Directory.CreateDirectory(dir);
                         }
-                        entry.ExtractToFile(destinationPath, true);
+                        for (int attempt = 0; attempt < 6; attempt++) {
+                            try {
+                                entry.ExtractToFile(destinationPath, true);
+                                break;
+                            } catch (IOException) {
+                                if (attempt >= 5) throw;
+                                System.Threading.Thread.Sleep(400);
+                            } catch (UnauthorizedAccessException) {
+                                if (attempt >= 5) throw;
+                                System.Threading.Thread.Sleep(400);
+                            }
+                        }
                     }
                     if (progressCallback != null && count % 250 == 0) {
                         int pct = 8 + (int)((double)count / totalEntries * 57);
@@ -1388,50 +1497,52 @@ static class Program {
             string studioPrefFile = Path.Combine(prefDir, "zzz-installer-lang.js");
             string bcp = locale.Bcp47;
 
-            var sb = new StringBuilder();
-            sb.AppendLine("// Configured by G-Browser Setup & Studio Wizard");
-            sb.AppendLine("pref(\"intl.locale.requested\", \"" + bcp + ",en-US\");");
-            sb.AppendLine("pref(\"intl.accept_languages\", \"" + bcp + ", en-US, en\");");
-            sb.AppendLine("pref(\"layout.css.prefers-color-scheme.content-override\", " + ((int)options.Theme) + ");");
-            sb.AppendLine("pref(\"extensions.activeThemeID\", \"" +
-                (options.Theme == BrowserThemeOption.Dark ? "firefox-compact-dark@mozilla.org" :
-                 options.Theme == BrowserThemeOption.Light ? "firefox-compact-light@mozilla.org" :
-                 "default-theme@mozilla.org") + "\");");
+            if (!options.InPlaceUpdate || !File.Exists(studioPrefFile)) {
+                var sb = new StringBuilder();
+                sb.AppendLine("// Configured by G-Browser Setup & Studio Wizard");
+                sb.AppendLine("pref(\"intl.locale.requested\", \"" + bcp + ",en-US\");");
+                sb.AppendLine("pref(\"intl.accept_languages\", \"" + bcp + ", en-US, en\");");
+                sb.AppendLine("pref(\"layout.css.prefers-color-scheme.content-override\", " + ((int)options.Theme) + ");");
+                sb.AppendLine("pref(\"extensions.activeThemeID\", \"" +
+                    (options.Theme == BrowserThemeOption.Dark ? "firefox-compact-dark@mozilla.org" :
+                     options.Theme == BrowserThemeOption.Light ? "firefox-compact-light@mozilla.org" :
+                     "default-theme@mozilla.org") + "\");");
 
-            if (options.AlwaysShowBookmarksBar) {
-                sb.AppendLine("pref(\"browser.toolbars.bookmarks.visibility\", \"always\");");
+                if (options.AlwaysShowBookmarksBar) {
+                    sb.AppendLine("pref(\"browser.toolbars.bookmarks.visibility\", \"always\");");
+                }
+
+                if (options.TabLayout == TabLayoutOption.MultiRow) {
+                    sb.AppendLine("pref(\"floorp.tabbar.style\", 1);");
+                } else if (options.TabLayout == TabLayoutOption.Vertical) {
+                    sb.AppendLine("pref(\"floorp.tabbar.style\", 2);");
+                    sb.AppendLine("pref(\"sidebar.verticalTabs\", true);");
+                } else {
+                    sb.AppendLine("pref(\"floorp.tabbar.style\", 0);");
+                }
+
+                if (options.PrivacyShield == PrivacyShieldOption.Strict) {
+                    sb.AppendLine("pref(\"browser.contentblocking.category\", \"strict\");");
+                    sb.AppendLine("pref(\"dom.security.https_only_mode\", true);");
+                    sb.AppendLine("pref(\"privacy.resistFingerprinting\", true);");
+                    sb.AppendLine("pref(\"cookiebanners.service.mode\", 2);");
+                } else {
+                    sb.AppendLine("pref(\"browser.contentblocking.category\", \"standard\");");
+                }
+
+                if (options.EnableSleepingTabsAndDownloader) {
+                    sb.AppendLine("pref(\"browser.tabs.unloadOnLowMemory\", true);");
+                    sb.AppendLine("pref(\"floorp.mediadownloader.enabled\", true);");
+                }
+
+                string bookmarksHtml = Path.Combine(targetDir, "browser", "defaults", "profile", "bookmarks.html");
+                if (options.EnableMigration && options.ImportBookmarks) {
+                    sb.AppendLine("pref(\"browser.places.importBookmarksHTML\", true);");
+                    sb.AppendLine("pref(\"browser.bookmarks.file\", \"" + bookmarksHtml.Replace("\\", "\\\\") + "\");");
+                }
+
+                File.WriteAllText(studioPrefFile, sb.ToString(), new UTF8Encoding(false));
             }
-
-            if (options.TabLayout == TabLayoutOption.MultiRow) {
-                sb.AppendLine("pref(\"floorp.tabbar.style\", 1);");
-            } else if (options.TabLayout == TabLayoutOption.Vertical) {
-                sb.AppendLine("pref(\"floorp.tabbar.style\", 2);");
-                sb.AppendLine("pref(\"sidebar.verticalTabs\", true);");
-            } else {
-                sb.AppendLine("pref(\"floorp.tabbar.style\", 0);");
-            }
-
-            if (options.PrivacyShield == PrivacyShieldOption.Strict) {
-                sb.AppendLine("pref(\"browser.contentblocking.category\", \"strict\");");
-                sb.AppendLine("pref(\"dom.security.https_only_mode\", true);");
-                sb.AppendLine("pref(\"privacy.resistFingerprinting\", true);");
-                sb.AppendLine("pref(\"cookiebanners.service.mode\", 2);");
-            } else {
-                sb.AppendLine("pref(\"browser.contentblocking.category\", \"standard\");");
-            }
-
-            if (options.EnableSleepingTabsAndDownloader) {
-                sb.AppendLine("pref(\"browser.tabs.unloadOnLowMemory\", true);");
-                sb.AppendLine("pref(\"floorp.mediadownloader.enabled\", true);");
-            }
-
-            string bookmarksHtml = Path.Combine(targetDir, "browser", "defaults", "profile", "bookmarks.html");
-            if (options.EnableMigration && options.ImportBookmarks) {
-                sb.AppendLine("pref(\"browser.places.importBookmarksHTML\", true);");
-                sb.AppendLine("pref(\"browser.bookmarks.file\", \"" + bookmarksHtml.Replace("\\", "\\\\") + "\");");
-            }
-
-            File.WriteAllText(studioPrefFile, sb.ToString(), new UTF8Encoding(false));
 
             // Sync localized menu FTL files for both en-US and tr folders
             string[] l10nFolders = new string[] {

@@ -740,5 +740,12 @@
   "adshield-title": "AdShield Gizlilik Kalkanı",
   "adshield-tooltip": "AdShield: Reklam ve İzleyici Kalkanı",
   "media-downloader-title": "İndirilebilir Medyalar",
-  "media-downloader-tooltip": "Medya ve Video İndirici"
+  "media-downloader-tooltip": "Medya ve Video İndirici",
+  "updateNotifier": {
+    "checkForUpdates": "Güncellemeleri Denetle…",
+    "readyMessage": "G-Browser {{version}} güncellemesi hazır. Uygulamak için yeniden başlatın.",
+    "restartNow": "Şimdi Yeniden Başlat",
+    "releaseNotes": "Sürüm Notları",
+    "later": "Sonra"
+  }
 }

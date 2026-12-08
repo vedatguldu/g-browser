@@ -2,6 +2,7 @@
 import type { Experiment } from "../modules/experiments/types.ts";
 import type { AppLifecycleSettings } from "#libs/pwa/appLifecycleTypes.ts";
 import type { ContextMenuCatalogSnapshot } from "#features-chrome/common/context-menu/types.ts";
+import type { GBrowserUpdateState } from "./update-utils.ts";
 
 export interface PrefGetParams {
   prefName: string;
@@ -86,6 +87,15 @@ export interface NRSettingsAtomicPreferenceFunctions {
 export interface NRContextMenuSettingsFunctions {
   getContextMenuCatalog(): Promise<ContextMenuCatalogSnapshot>;
   getContextMenuCatalogRevision(): Promise<number>;
+}
+
+export interface NRBrowserUpdateFunctions {
+  getBrowserUpdateState(): Promise<GBrowserUpdateState>;
+  checkForBrowserUpdates(): Promise<GBrowserUpdateState>;
+  downloadBrowserUpdate(): Promise<GBrowserUpdateState>;
+  applyBrowserUpdate(): Promise<{ started: boolean; error?: string }>;
+  setBrowserUpdateAutoCheck(enabled: boolean): Promise<GBrowserUpdateState>;
+  setBrowserUpdateAutoDownload(enabled: boolean): Promise<GBrowserUpdateState>;
 }
 
 export interface NRExperimemmtParentFunctions {

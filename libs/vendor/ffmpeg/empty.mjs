@@ -1,3 +1,4 @@
+// @ts-nocheck
 // File to be imported in node enviroments
 export class FFmpeg {
     constructor() {

@@ -1,3 +1,4 @@
+// @ts-nocheck
 ﻿// @ts-nocheck
 import { FFMessageType } from "./const.js";
 import { getMessageID } from "./utils.js";

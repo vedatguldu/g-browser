@@ -1,3 +1,4 @@
+// @ts-nocheck
 ﻿// @ts-nocheck
 export const MIME_TYPE_JAVASCRIPT = "text/javascript";
 export const MIME_TYPE_WASM = "application/wasm";

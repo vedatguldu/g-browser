@@ -1,3 +1,4 @@
+// @ts-nocheck
 ﻿// @ts-nocheck
 import { ERROR_RESPONSE_BODY_READER, ERROR_INCOMPLETED_DOWNLOAD, } from "./errors.js";
 import { HeaderContentLength } from "./const.js";

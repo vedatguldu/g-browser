@@ -82,7 +82,6 @@ export function MediaDownloaderPanel() {
   );
 
   let statusTimer: ReturnType<typeof setTimeout> | null = null;
-  let fileInputRef: HTMLInputElement | undefined;
 
   const showTemporaryStatus = (
     next: { id: string | null; text: string; announce: string },
@@ -552,7 +551,7 @@ export function MediaDownloaderPanel() {
                   </Show>
                 </select>
                 <input
-                  ref={fileInputRef}
+                  id="media-studio-local-file-input"
                   type="file"
                   accept="video/*,audio/*,.mkv,.webm,.mp4,.mov,.avi,.flv,.ts"
                   style={{ display: "none" }}
@@ -565,7 +564,13 @@ export function MediaDownloaderPanel() {
                 <button
                   type="button"
                   class="media-btn-action"
-                  onClick={() => fileInputRef?.click()}
+                  onClick={() =>
+                    (
+                      document?.getElementById(
+                        "media-studio-local-file-input",
+                      ) as HTMLInputElement | null
+                    )?.click()
+                  }
                   aria-label={t(
                     "media-downloader.studio-pick-file",
                     "Bilgisayardan medya dosyası seç",

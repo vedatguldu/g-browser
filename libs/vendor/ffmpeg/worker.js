@@ -1,3 +1,4 @@
+// @ts-nocheck
 ﻿// @ts-nocheck
 /// <reference no-default-lib="true" />
 /// <reference lib="esnext" />

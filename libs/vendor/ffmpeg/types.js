@@ -1,3 +1,4 @@
+// @ts-nocheck
 ﻿// @ts-nocheck
 export var FFFSType;
 (function (FFFSType) {

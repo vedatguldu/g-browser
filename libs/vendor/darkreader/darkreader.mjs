@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * Dark Reader v4.9.135
  * https://darkreader.org/

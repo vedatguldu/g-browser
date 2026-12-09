@@ -1,7 +1,7 @@
 ---
 title: "Common Chrome Feature Catalog"
 sidebar_label: "Common Chrome"
-floorp_commit: "5950e7f01e589fb72d608ac3023a90c392be5cca"
+floorp_commit: "01b9ad105a4190b70a9d714c7b2cf1cf19849ddd"
 generated: true
 ---
 # Common Chrome Feature Catalog
@@ -35,8 +35,10 @@ Common chrome features are discovered from `browser-features/chrome/common/mod.t
 | profile-manager | `browser-features/chrome/common/profile-manager/index.ts` | `default class ProfileManager`, `init` | Owns the profile manager feature through the ProfileManager chrome component and wires `service`. |
 | pwa | `browser-features/chrome/common/pwa/index.ts` | `default class Pwa`, `init` | Owns the PWA feature through the Pwa chrome component and wires `SsbPageAction`, `SsbPanelView`, `config`. |
 | qr-code-generator | `browser-features/chrome/common/qr-code-generator/index.ts` | `default class QRCodeGenerator`, `init` | Owns the qr code generator feature through the QRCodeGenerator chrome component and wires `qr-code-button`, `qr-code-panel`, `style.css?inline`. |
+| reader-clipper | `browser-features/chrome/common/reader-clipper/index.ts` | `default class ReaderClipper`, `init` | Owns the reader clipper feature through the ReaderClipper chrome component and wires `reader-service`. |
 | reboot-panel-menu | `browser-features/chrome/common/reboot-panel-menu/index.ts` | `default class RebootPanelMenuComponent`, `init` | Owns the reboot panel menu feature through the RebootPanelMenuComponent chrome component and wires `RebootPanelMenu`. |
 | reverse-sidebar-position | `browser-features/chrome/common/reverse-sidebar-position/index.ts` | `init` | Provides initialization for the reverse sidebar position feature. |
+| smart-dark-mode | `browser-features/chrome/common/smart-dark-mode/index.ts` | `default class SmartDarkMode`, `init` | Owns the smart dark mode feature through the SmartDarkMode chrome component and wires `dark-mode-state`. |
 | split-view | `browser-features/chrome/common/split-view/index.ts` | `default class SplitView`, `init` | Owns the split view feature through the SplitView chrome component and wires `split-view-manager`. |
 | statusbar | `browser-features/chrome/common/statusbar/index.ts` | `default class StatusBar`, `init` | Owns the statusbar feature through the StatusBar chrome component and wires `context-menu`, `statusbar`, `statusbar-manager`. |
 | tab | `browser-features/chrome/common/tab/index.ts` | `default class Tab`, `init` | Owns the tab feature through the Tab chrome component and wires `scroll`, `openPosition`, `sizeSpecification`. |
@@ -48,6 +50,7 @@ Common chrome features are discovered from `browser-features/chrome/common/mod.t
 | tabbar | `browser-features/chrome/common/tabbar/index.ts` | `default class TabBar`, `init`, `initBeforeSessionStoreInit` | Owns the tabbar feature through the TabBar chrome component and wires `multirow-tabbar/multirow-tabbar`, `tabbbar-style/tabbar-style`, `tabbbar-style/tabbar-style-element`. |
 | ui-custom | `browser-features/chrome/common/ui-custom/index.ts` | `default class UICustomization`, `init`, `initBeforeSessionStoreInit` | Owns the ui custom feature through the UICustomization chrome component and wires `styles/style-manager`, `layout/dom-manipulator`. |
 | undo-closed-tab | `browser-features/chrome/common/undo-closed-tab/index.ts` | `default class UndoClosedTab`, `init` | Owns the undo closed tab feature through the UndoClosedTab chrome component and wires `styleElem`. |
+| update-notifier | `browser-features/chrome/common/update-notifier/index.ts` | `default class UpdateNotifier`, `init` | Owns the update notifier feature through the UpdateNotifier chrome component. |
 | window-drag | `browser-features/chrome/common/window-drag/index.ts` | `default class WindowDrag`, `init` | Owns the window drag feature through the WindowDrag chrome component and wires `drag-session`. |
 | workspaces | `browser-features/chrome/common/workspaces/index.ts` | `default class Workspaces`, `init` | Owns the workspaces feature through the Workspaces chrome component and wires `workspacesTabManager`, `utils/workspace-icons`, `workspacesService`. |
 | zen-mode | `browser-features/chrome/common/zen-mode/index.ts` | `default class ZenMode`, `init` | Owns the zen mode feature through the ZenMode chrome component and wires `zen-mode`, `icon.css?inline`. |

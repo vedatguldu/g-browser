@@ -54,7 +54,11 @@
     "contentArea": "笔记内容",
     "placeholder": "开始写作……",
     "image": "插入图像",
-    "resizeImage": "Resize image"
+    "resizeImage": "Resize image",
+    "blockquote": "Blockquote",
+    "inlineCode": "Inline Code",
+    "codeBlock": "Code Block",
+    "divider": "Horizontal Divider"
   },
   "common": {
     "close": "关闭",

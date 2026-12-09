@@ -140,6 +140,29 @@ pref("floorp.mediadownloader.notify.detected", true);
 // G-Browser Automatic Updates (GitHub Releases + SHA-256)
 pref("gbrowser.update.autoCheck", true);
 pref("gbrowser.update.autoDownload", true);
+
+// G-Browser Smart Dark Mode (Official MIT Dark Reader v4.9.135)
+pref("gbrowser.darkreader.enabled", false);
+pref("gbrowser.darkreader.followSystem", false);
+pref("gbrowser.darkreader.mode", 1);
+pref("gbrowser.darkreader.brightness", 100);
+pref("gbrowser.darkreader.contrast", 100);
+pref("gbrowser.darkreader.sepia", 0);
+pref("gbrowser.darkreader.grayscale", 0);
+pref("gbrowser.darkreader.disabledSites", "[]");
+
+// G-Browser Reader Mode & Web Clipper (Official MIT Defuddle v0.19.13 + TipTap)
+pref("gbrowser.reader.theme", "sepia");
+pref("gbrowser.reader.fontFamily", "sans");
+pref("gbrowser.reader.fontSize", 18);
+pref("gbrowser.reader.lineHeight", 175);
+pref("gbrowser.reader.includeMetadata", true);
+
+// G-Browser Offline Media Studio (Official MIT FFmpeg.wasm v0.12.15)
+pref("gbrowser.mediastudio.mp3Bitrate", 192);
+pref("gbrowser.mediastudio.gifWidth", 480);
+pref("gbrowser.mediastudio.gifFps", 12);
+pref("gbrowser.mediastudio.defaultDuration", 10);
 ''')
 
 # Until our own update channel exists, block the upstream updater so it cannot

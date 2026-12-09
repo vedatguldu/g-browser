@@ -54,7 +54,11 @@
     "contentArea": "Notizinhalt",
     "placeholder": "Schreibe etwas…",
     "image": "Bild einfügen",
-    "resizeImage": "Resize image"
+    "resizeImage": "Resize image",
+    "blockquote": "Blockquote",
+    "inlineCode": "Inline Code",
+    "codeBlock": "Code Block",
+    "divider": "Horizontal Divider"
   },
   "common": {
     "close": "Schließen",

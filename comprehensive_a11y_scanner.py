@@ -21,8 +21,8 @@ ROOT_DIRS = [
     os.path.join(REPO_ROOT, "i18n"),
 ]
 
-# Ignore tests, build output, node_modules, dist, _dist
-EXCLUDE_DIRS = {"test", "tests", "node_modules", "dist", "_dist", "build", ".git"}
+# Ignore tests, vendored third-party bundles, build output, node_modules, dist, _dist
+EXCLUDE_DIRS = {"test", "tests", "vendor", "node_modules", "dist", "_dist", "build", ".git"}
 EXTENSIONS = {".tsx", ".ts", ".mts", ".js", ".mjs", ".css", ".html"}
 
 class Finding:

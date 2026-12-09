@@ -14,6 +14,8 @@ import { Tab } from "@/app/design/components/Tab.tsx";
 import { UICustomization } from "@/app/design/components/UICustomization.tsx";
 import { TabWindowBehavior } from "@/app/design/components/TabWindowBehavior.tsx";
 import { TabStacks } from "@/app/design/components/TabStacks.tsx";
+import { SmartDarkModeSettings } from "@/app/design/components/SmartDarkModeSettings.tsx";
+import { ReaderClipperSettings } from "@/app/design/components/ReaderClipperSettings.tsx";
 import type { DesignFormData } from "@/types/pref.ts";
 
 export default function Page() {
@@ -206,6 +208,11 @@ export default function Page() {
           </fieldset>
         </form>
       </FormProvider>
+
+      <div className={`${styles.sections} mt-6`}>
+        <SmartDarkModeSettings />
+        <ReaderClipperSettings />
+      </div>
     </div>
   );
 }

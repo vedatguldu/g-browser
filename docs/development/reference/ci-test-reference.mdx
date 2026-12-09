@@ -1,7 +1,7 @@
 ---
 title: "CI & Test Reference"
 sidebar_label: "CI & Tests"
-floorp_commit: "bb89075527254f5fbf6f2dc668503e66fae29a87"
+floorp_commit: "01b9ad105a4190b70a9d714c7b2cf1cf19849ddd"
 generated: true
 ---
 # CI & Test Reference
@@ -25,7 +25,7 @@ deno task feles-build test > _dist/ci-feles-build-test.log 2>&1 &
 deno task firefox-tests:collect --runtime-dir _dist/floorp-runtime --out _dist/firefox-tests --source-repo "$RUNTIME_REPOSITORY" --source-ref "$RUNTIME_REF"
 deno task firefox-tests:triage-browser
 deno task firefox-tests:prepare-browser
-deno task test --layer all --timeout-ms 1800000 --startup-timeout-ms 180000 --no-autostart > _dist/ci-combined-browser-test.log 2>&1 &
+deno task test --layer all "${SHARD_ARGS[@]}" --timeout-ms 1800000 --startup-timeout-ms 180000 --no-autostart > _dist/ci-combined-browser-test.log 2>&1 &
 deno test -A tools/src/colocated_test_runner.test.ts
 ```
 

@@ -1,7 +1,7 @@
 ---
 title: "Architecture Overview"
 sidebar_label: "Architecture"
-floorp_commit: "0cd03f16e4ded09be04e1c9424e9719fdf6ab671"
+floorp_commit: "01b9ad105a4190b70a9d714c7b2cf1cf19849ddd"
 generated: true
 ---
 # Architecture Overview
@@ -30,7 +30,7 @@ The loader development server is configured by `bridge/loader-features/vite.conf
 
 ## Privileged Modules And Window Actors
 
-Window Actors are registered from `browser-features/modules/modules/BrowserGlue.sys.mts:583`. The current inventory lists 25 actors:
+Window Actors are registered from `browser-features/modules/modules/BrowserGlue.sys.mts:603`. The current inventory lists 26 actors:
 
 - `NRAboutPreferences`
 - `NRAppConstants`
@@ -42,6 +42,7 @@ Window Actors are registered from `browser-features/modules/modules/BrowserGlue.
 - `NRKeyboardShortcutFocus`
 - `NRMouseGestureScroll`
 - `NROSAutomotor`
+- `NRPageAssist`
 - `NRPanelSidebar`
 - `NRPluginStore`
 - `NRProfileManager`
@@ -60,7 +61,7 @@ Window Actors are registered from `browser-features/modules/modules/BrowserGlue.
 
 ## Chrome UI Features
 
-Common chrome features are discovered from `browser-features/chrome/common/mod.ts:4` with the glob pattern `./*/index.ts`. The current inventory lists 39 common features:
+Common chrome features are discovered from `browser-features/chrome/common/mod.ts:4` with the glob pattern `./*/index.ts`. The current inventory lists 42 common features:
 
 - `ad-shield`
 - `addons`
@@ -85,8 +86,10 @@ Common chrome features are discovered from `browser-features/chrome/common/mod.t
 - `profile-manager`
 - `pwa`
 - `qr-code-generator`
+- `reader-clipper`
 - `reboot-panel-menu`
 - `reverse-sidebar-position`
+- `smart-dark-mode`
 - `split-view`
 - `statusbar`
 - `tab`
@@ -98,6 +101,7 @@ Common chrome features are discovered from `browser-features/chrome/common/mod.t
 - `tabbar`
 - `ui-custom`
 - `undo-closed-tab`
+- `update-notifier`
 - `window-drag`
 - `workspaces`
 - `zen-mode`

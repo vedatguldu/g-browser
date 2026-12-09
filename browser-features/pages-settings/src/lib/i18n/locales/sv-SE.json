@@ -1236,6 +1236,47 @@
     "detectStream": "HLS & Live Streams (M3U8)",
     "detectStreamDesc": "Captures HLS playlist streams with options to copy stream URLs or save locally.",
     "privacyNoticeTitle": "100% Local & Privacy-Preserving Architecture",
-    "privacyNoticeText": "G-Browser Media Downloader performs all detection and downloading directly on your device via Gecko's native download service (Downloads.sys.mjs). No URLs or media data are ever sent to remote servers."
+    "privacyNoticeText": "G-Browser Media Downloader performs all detection and downloading directly on your device via Gecko's native download service (Downloads.sys.mjs). No URLs or media data are ever sent to remote servers.",
+    "studioTitle": "Offline Media Studio (MP3 Extraction, Video Trim & GIF)",
+    "studioDesc": "Converts detected or local media files directly inside G-Browser using the offline FFmpeg WebAssembly engine without uploading files to any server.",
+    "mp3Bitrate": "Default MP3 Audio Quality",
+    "defaultDuration": "Default Trim / GIF Duration (seconds)",
+    "gifWidth": "Default GIF Width (pixels)",
+    "gifFps": "Default GIF Frame Rate (FPS)"
+  },
+  "smartDarkMode": {
+    "cardTitle": "Smart Dark Mode & Low-Vision Contrast Engine",
+    "resetAria": "Reset Smart Dark Mode color settings",
+    "reset": "Reset Defaults",
+    "description": "Dynamically transforms websites without a dark theme into a high-comfort dark or soft dim theme without breaking layouts.",
+    "modeLabel": "Operating Mode",
+    "modeOff": "Off",
+    "modeOn": "Enabled on All Sites (Dark)",
+    "modeSystem": "Follow Operating System Theme",
+    "schemeLabel": "Color Palette",
+    "schemeDark": "Dark Theme",
+    "schemeDim": "Soft Dim / Reading",
+    "brightness": "Brightness",
+    "contrast": "Contrast",
+    "sepia": "Sepia (Eye Comfort)",
+    "grayscale": "Grayscale",
+    "excludedSites": "Excluded Websites",
+    "addSiteAria": "Domain name to exclude from Smart Dark Mode",
+    "addSiteBtn": "Add Excluded Site",
+    "add": "Add",
+    "removeSite": "remove domain from excluded sites"
+  },
+  "readerClipper": {
+    "cardTitle": "Enhanced Reader Mode, Web Clipper & Notes Studio",
+    "description": "Opens web articles in a clean distraction-free view (Alt+Shift+R) and clips clean content into G-Browser Rich Notes Studio or Markdown files (Alt+Shift+C).",
+    "themeLabel": "Default Reader Theme",
+    "themeLight": "Light",
+    "themeSepia": "Sepia (Recommended)",
+    "themeDark": "Dark",
+    "fontLabel": "Reader Font Family",
+    "fontSize": "Font Size",
+    "lineHeight": "Line Height",
+    "includeMetadata": "Include Source URL and Author Header When Clipping to Notes",
+    "includeMetadataDesc": "Prepends a citation block containing the page link, author, and publication date."
   }
 }

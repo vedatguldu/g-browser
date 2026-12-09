@@ -20,6 +20,10 @@ import {
     ChevronDown,
     Undo2,
     Redo2,
+    Quote,
+    Code,
+    FileCode,
+    Minus,
 } from "lucide-react";
 import { compressImage } from "../../lib/imageCompressor.ts";
 
@@ -212,7 +216,7 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
 
                 <div className="divider divider-horizontal mx-0" />
 
-                {/* Lists — inline */}
+                {/* Lists & Rich Blocks — inline */}
                 <div className="flex gap-0.5" role="group" aria-label={t("editor.lists")}>
                     <button
                         type="button"
@@ -231,6 +235,41 @@ export const Toolbar = ({ editor }: ToolbarProps) => {
                         aria-pressed={editor.isActive("orderedList")}
                     >
                         <ListOrdered className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                        type="button"
+                        className={btnClass(editor.isActive("blockquote"))}
+                        onClick={() => editor.chain().focus().toggleBlockquote().run()}
+                        aria-label={t("editor.blockquote", { defaultValue: "Alıntı Bloğu" })}
+                        aria-pressed={editor.isActive("blockquote")}
+                    >
+                        <Quote className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                        type="button"
+                        className={btnClass(editor.isActive("code"))}
+                        onClick={() => editor.chain().focus().toggleCode().run()}
+                        aria-label={t("editor.inlineCode", { defaultValue: "Satır İçi Kod" })}
+                        aria-pressed={editor.isActive("code")}
+                    >
+                        <Code className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                        type="button"
+                        className={btnClass(editor.isActive("codeBlock"))}
+                        onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+                        aria-label={t("editor.codeBlock", { defaultValue: "Kod Bloğu" })}
+                        aria-pressed={editor.isActive("codeBlock")}
+                    >
+                        <FileCode className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                        type="button"
+                        className="btn btn-xs btn-ghost"
+                        onClick={() => editor.chain().focus().setHorizontalRule().run()}
+                        aria-label={t("editor.divider", { defaultValue: "Ayırıcı Çizgi" })}
+                    >
+                        <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                 </div>
 

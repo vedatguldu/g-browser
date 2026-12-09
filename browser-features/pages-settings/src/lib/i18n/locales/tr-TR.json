@@ -1260,6 +1260,47 @@
     "detectStream": "HLS ve Canlı Yayın Akışları (M3U8)",
     "detectStreamDesc": "Canlı yayın ve parçalı akış oynatma listelerini yakalar, doğrudan akış adresini kopyalama veya kaydetme imkanı sunar.",
     "privacyNoticeTitle": "Tamamen Yerel ve Güvenli Çalışma Mantığı",
-    "privacyNoticeText": "G-Browser Ortam İndirici, tarama ve indirme işlemlerini doğrudan Gecko yerel indirme motoru (Downloads.sys.mjs) ile cihazınızda gerçekleştirir. Hiçbir URL veya ortam verisi harici sunuculara veya üçüncü parti servislere iletilmez."
+    "privacyNoticeText": "G-Browser Ortam İndirici, tarama ve indirme işlemlerini doğrudan Gecko yerel indirme motoru (Downloads.sys.mjs) ile cihazınızda gerçekleştirir. Hiçbir URL veya ortam verisi harici sunuculara veya üçüncü parti servislere iletilmez.",
+    "studioTitle": "Çevrimdışı Medya Stüdyosu (MP3 Dönüştürme, Kırpma ve GIF)",
+    "studioDesc": "İndirilen veya bilgisayarınızdan seçilen video dosyalarını sunucuya yüklemeden doğrudan tarayıcı içinde FFmpeg WebAssembly motoruyla MP3 ses dosyasına dönüştürür, kırpar veya yüksek kaliteli GIF üretir.",
+    "mp3Bitrate": "Varsayılan MP3 Ses Kalitesi",
+    "defaultDuration": "Varsayılan Kırpma / GIF Süresi (saniye)",
+    "gifWidth": "Varsayılan GIF Genişliği (piksel)",
+    "gifFps": "Varsayılan GIF Kare Hızı (FPS)"
+  },
+  "smartDarkMode": {
+    "cardTitle": "Akıllı Karanlık Mod ve Düşük Görme Kontrast Motoru",
+    "resetAria": "Akıllı Karanlık Mod renk ayarlarını sıfırla",
+    "reset": "Varsayılana Sıfırla",
+    "description": "Karanlık teması olmayan web sitelerini dinamik stil analiziyle bozmadan karanlık veya göz yormayan loş görünüme dönüştürür.",
+    "modeLabel": "Çalışma Modu",
+    "modeOff": "Kapalı",
+    "modeOn": "Her Sitede Etkin (Karanlık)",
+    "modeSystem": "İşletim Sistemi Temasını İzle",
+    "schemeLabel": "Görünüm Paleti",
+    "schemeDark": "Karanlık Tema",
+    "schemeDim": "Yumuşak Loş / Okuma",
+    "brightness": "Parlaklık",
+    "contrast": "Kontrast",
+    "sepia": "Sepya (Göz Konforu)",
+    "grayscale": "Gri Tonlama",
+    "excludedSites": "Devre Dışı Bırakılan Siteler (İstisna Listesi)",
+    "addSiteAria": "İstisna listesine eklenecek alan adı",
+    "addSiteBtn": "Siteyi İstisnalara Ekle",
+    "add": "Ekle",
+    "removeSite": "alan adını istisna listesinden kaldır"
+  },
+  "readerClipper": {
+    "cardTitle": "Gelişmiş Okuma Modu, Web Kırpıcı ve Not Stüdyosu",
+    "description": "Makaleleri reklamlardan arındırarak sade okuma görünümünde açar (Alt+Shift+R) ve tek tıkla G-Browser Zengin Not Stüdyosuna veya Markdown dosyasına aktarır (Alt+Shift+C).",
+    "themeLabel": "Varsayılan Okuma Teması",
+    "themeLight": "Açık",
+    "themeSepia": "Sepya (Önerilen)",
+    "themeDark": "Karanlık",
+    "fontLabel": "Okuma Yazı Tipi",
+    "fontSize": "Yazı Boyutu",
+    "lineHeight": "Satır Aralığı",
+    "includeMetadata": "Notlara Kırparken Kaynak ve Yazar Bilgisi Ekle",
+    "includeMetadataDesc": "Kırpılan makalenin başına sayfa bağlantısı, yazar ve yayın tarihini içeren bir alıntı kartı ekler."
   }
 }

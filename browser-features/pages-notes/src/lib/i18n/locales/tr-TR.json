@@ -54,7 +54,11 @@
     "contentArea": "Not içeriği",
     "placeholder": "Yazmaya başlayın...",
     "image": "Resim ekle",
-    "resizeImage": "Resmi boyutlandır"
+    "resizeImage": "Resmi boyutlandır",
+    "blockquote": "Alıntı Bloğu",
+    "inlineCode": "Satır İçi Kod",
+    "codeBlock": "Kod Bloğu",
+    "divider": "Ayırıcı Çizgi"
   },
   "common": {
     "close": "Kapat",

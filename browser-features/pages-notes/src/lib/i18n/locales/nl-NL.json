@@ -54,7 +54,11 @@
     "contentArea": "Notitie inhoud",
     "placeholder": "Begin met schrijven...",
     "image": "Afbeelding invoegen",
-    "resizeImage": "Resize image"
+    "resizeImage": "Resize image",
+    "blockquote": "Blockquote",
+    "inlineCode": "Inline Code",
+    "codeBlock": "Code Block",
+    "divider": "Horizontal Divider"
   },
   "common": {
     "close": "Sluiten",

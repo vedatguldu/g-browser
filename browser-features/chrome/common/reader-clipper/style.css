@@ -1,0 +1,195 @@
+/* -*- indent-tabs-mode: nil; js-indent-level: 2 -*-
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+#ReaderClipperPageAction {
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#ReaderClipperPageAction:hover {
+  background-color: var(--button-hover-bgcolor, rgba(0, 0, 0, 0.08));
+}
+
+#ReaderClipperPageAction:focus-visible {
+  outline: 2px solid var(--focus-outline-color, #0061e0) !important;
+  outline-offset: 1px !important;
+}
+
+#ReaderClipperPageAction[data-active="true"] {
+  fill: #047857 !important;
+  color: #047857 !important;
+}
+
+#ReaderClipperPageAction[data-active="false"] {
+  opacity: 0.65;
+}
+
+#reader-clipper-panel {
+  --panel-width: 310px;
+}
+
+.reader-clipper-box {
+  width: var(--panel-width);
+  padding: 12px;
+  background-color: var(--arrowpanel-background, #ffffff);
+  color: var(--arrowpanel-color, #1e293b);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reader-clipper-title {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.reader-clipper-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.reader-clipper-primary-btn {
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  background-color: #1d4ed8;
+  color: #ffffff;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.reader-clipper-primary-btn:hover:not([disabled]) {
+  background-color: #1e40af;
+}
+
+.reader-clipper-secondary-btn {
+  padding: 7px 12px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background-color: transparent;
+  color: var(--arrowpanel-color, #334155);
+  border: 1px solid var(--panel-separator-color, rgba(0, 0, 0, 0.2));
+  cursor: pointer;
+  text-align: left;
+}
+
+.reader-clipper-secondary-btn:hover:not([disabled]) {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.reader-clipper-status {
+  font-size: 11px;
+  color: #047857;
+  word-break: break-word;
+}
+
+/* Full-tab Sandboxed Reader Mode Overlay */
+#appcontent {
+  position: relative;
+}
+
+.gbrowser-reader-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2147483600;
+  display: flex;
+  flex-direction: column;
+  background-color: #1e2228;
+}
+
+.gbrowser-reader-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px;
+  background-color: #111827;
+  color: #f9fafb;
+  border-bottom: 1px solid #374151;
+}
+
+.gbrowser-reader-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.gbrowser-reader-fontsize {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 0 4px;
+  color: #d1d5db;
+}
+
+.gbrowser-reader-btn {
+  padding: 5px 10px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background-color: #1f2937;
+  color: #f3f4f6;
+  border: 1px solid #4b5563;
+  cursor: pointer;
+}
+
+.gbrowser-reader-btn:hover {
+  background-color: #374151;
+}
+
+.gbrowser-reader-btn.active,
+.gbrowser-reader-btn.primary {
+  background-color: #1d4ed8;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.gbrowser-reader-btn.danger {
+  background-color: #991b1b;
+  border-color: #b91c1c;
+  color: #ffffff;
+}
+
+.gbrowser-reader-banner {
+  padding: 6px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  background-color: #065f46;
+  color: #ecfdf5;
+  text-align: center;
+}
+
+.gbrowser-reader-frame {
+  flex: 1;
+  width: 100%;
+  border: none;
+  background: #ffffff;
+}
+
+.reader-clipper-primary-btn:focus-visible,
+.reader-clipper-secondary-btn:focus-visible,
+.gbrowser-reader-btn:focus-visible {
+  outline: 2px solid var(--focus-outline-color, #60a5fa) !important;
+  outline-offset: 1px !important;
+}
+
+@media (forced-colors: active) {
+  #ReaderClipperPageAction[data-active="true"],
+  .reader-clipper-primary-btn,
+  .reader-clipper-secondary-btn,
+  .gbrowser-reader-btn {
+    forced-color-adjust: auto;
+    color: ButtonText !important;
+    fill: ButtonText !important;
+  }
+}

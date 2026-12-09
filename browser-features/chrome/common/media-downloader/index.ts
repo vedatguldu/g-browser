@@ -15,13 +15,19 @@ import {
   noraComponent,
   NoraComponentBase,
 } from "#features-chrome/utils/base.ts";
-import type { MediaItem } from "./media-detector.ts";
+import type { GBrowserLike, MediaItem } from "./media-detector.ts";
 
 const [mediaItems, setMediaItems] = createSignal<MediaItem[]>([]);
 export const detectedMediaItems = mediaItems;
 
 type MediaDetectorModule = typeof import("./media-detector.ts");
+type FFmpegStudioModule = typeof import("./ffmpeg-studio.ts");
 let loadedDetector: MediaDetectorModule | null = null;
+let loadedStudio: FFmpegStudioModule | null = null;
+
+function currentGBrowser(): GBrowserLike | null {
+  return (globalThis as unknown as { gBrowser?: GBrowserLike }).gBrowser ?? null;
+}
 
 export function scanCurrentTabMedia(): void {
   if (!loadedDetector) {
@@ -32,9 +38,40 @@ export function scanCurrentTabMedia(): void {
     setMediaItems([]);
     return;
   }
-  // The detector mutates its per-tab list in place; pass a fresh array so the
-  // Solid signal sees a new value and the panel re-renders.
-  setMediaItems([...loadedDetector.getMediaItemsForActiveTab()]);
+  const gb = currentGBrowser();
+  // Also query DOM <video>/<audio> elements via our content actor if available
+  const selectedBrowser = gb?.selectedBrowser as unknown as {
+    browserId?: number;
+    browsingContext?: {
+      currentWindowGlobal?: {
+        getActor?: (name: string) => {
+          sendQuery?: (msg: string) => Promise<unknown>;
+        };
+      };
+    };
+  } | undefined;
+  try {
+    const actor =
+      selectedBrowser?.browsingContext?.currentWindowGlobal?.getActor?.(
+        "NRPageAssist",
+      );
+    actor?.sendQuery?.("PageAssist:CollectDomMedia")?.then((res) => {
+      if (Array.isArray(res) && res.length > 0 && gb && selectedBrowser) {
+        loadedDetector?.ingestDomMediaUrls(selectedBrowser, gb, res as string[]);
+      }
+    }).catch(() => {});
+  } catch {
+    // Actor is only instantiated on http/https content frames
+  }
+  setMediaItems([...loadedDetector.getMediaItemsForActiveTab(gb)]);
+}
+
+export function clearActiveTabMedia(): void {
+  const browserId = currentGBrowser()?.selectedBrowser?.browserId;
+  if (browserId && loadedDetector) {
+    loadedDetector.clearMediaForTab(browserId);
+    setMediaItems([]);
+  }
 }
 
 @noraComponent(import.meta.hot)
@@ -77,19 +114,19 @@ export default class MediaDownloader extends NoraComponentBase {
     globalThis.addEventListener?.("unload", cleanup, { once: true });
     onCleanup(cleanup);
 
-    // Defer UI, CSS, and HTTP detector loading until SessionStore is ready so
-    // short-lived/PWA windows never allocate unused module graphs or observers.
     globalThis.SessionStore?.promiseInitialized?.then(async () => {
       if (disposed || (globalThis as unknown as { closed?: boolean }).closed) {
         return;
       }
       const [
         detectorMod,
+        studioMod,
         { MediaDownloaderPageActionButton },
         { MediaDownloaderPanel },
         { default: style },
       ] = await Promise.all([
         import("./media-detector.ts"),
+        import("./ffmpeg-studio.ts"),
         import("./media-downloader-button.tsx"),
         import("./media-downloader-panel.tsx"),
         import("./style.css?inline"),
@@ -99,16 +136,25 @@ export default class MediaDownloader extends NoraComponentBase {
       }
 
       loadedDetector = detectorMod;
+      loadedStudio = studioMod;
       styleEl = document?.createElement("style") ?? null;
       if (styleEl) {
         styleEl.textContent = style;
         document?.head?.appendChild(styleEl);
       }
 
-      detectorMod.startMediaObserver();
-      this.removeUpdateListener = detectorMod.addMediaUpdateListener(() => {
-        scanCurrentTabMedia();
-      });
+      const gb = currentGBrowser();
+      detectorMod.registerMediaWindow(gb);
+      this.removeUpdateListener = detectorMod.addMediaUpdateListener(
+        (updatedBrowserId) => {
+          const activeId = currentGBrowser()?.selectedBrowser?.browserId;
+          if (!updatedBrowserId || updatedBrowserId === activeId) {
+            setMediaItems([
+              ...detectorMod.getMediaItemsForActiveTab(currentGBrowser()),
+            ]);
+          }
+        },
+      );
 
       const mount = () => {
         const mainPopupSet = document?.getElementById("mainPopupSet");
@@ -151,39 +197,65 @@ export default class MediaDownloader extends NoraComponentBase {
       this.removeUpdateListener();
       this.removeUpdateListener = null;
     }
-    loadedDetector?.stopMediaObserver();
+    loadedStudio?.destroyFFmpegStudio();
+    loadedStudio = null;
+    loadedDetector?.unregisterMediaWindow(currentGBrowser());
     loadedDetector = null;
     setMediaItems([]);
   }
 
-  private setupTabListeners(detectorMod: MediaDetectorModule): (() => void) | null {
+  private setupTabListeners(
+    detectorMod: MediaDetectorModule,
+  ): (() => void) | null {
     // deno-lint-ignore no-explicit-any
     const gBrowser = (globalThis as any).gBrowser;
     if (!gBrowser?.tabContainer) {
-      console.warn("[MediaDownloader] gBrowser.tabContainer unavailable; tab listeners not installed");
+      console.warn(
+        "[MediaDownloader] gBrowser.tabContainer unavailable; tab listeners not installed",
+      );
       return null;
     }
 
     const onTabSelect = () => {
-      if (!Services.prefs.getBoolPref("floorp.mediadownloader.auto_scan", true)) return;
+      if (
+        !Services.prefs.getBoolPref("floorp.mediadownloader.auto_scan", true)
+      ) {
+        return;
+      }
       scanCurrentTabMedia();
     };
-    gBrowser.tabContainer.addEventListener("TabSelect", onTabSelect);
 
-    // A new top-level page means the previous page's media is gone.
+    const onTabClose = (event: Event) => {
+      // deno-lint-ignore no-explicit-any
+      const closedTab = (event as any)?.target;
+      const closedBrowserId = closedTab?.linkedBrowser?.browserId;
+      if (closedBrowserId) {
+        detectorMod.clearMediaForTab(closedBrowserId);
+      }
+    };
+
+    gBrowser.tabContainer.addEventListener("TabSelect", onTabSelect);
+    gBrowser.tabContainer.addEventListener("TabClose", onTabClose);
+
     const progressListener = {
       onLocationChange: (
         browser: { browserId?: number },
         webProgress: { isTopLevel?: boolean },
         _request: unknown,
-        _location: unknown,
+        location: { spec?: string } | null,
         flags: number,
       ) => {
         if (!webProgress?.isTopLevel) return;
         const sameDocumentFlag =
           Ci.nsIWebProgressListener.LOCATION_CHANGE_SAME_DOCUMENT ?? 1;
-        if (flags & sameDocumentFlag) return;
-        if (browser?.browserId) detectorMod.clearMediaForTab(browser.browserId);
+        const isSameDoc = Boolean(flags & sameDocumentFlag);
+        if (browser?.browserId) {
+          detectorMod.handleTabNavigation(
+            browser.browserId,
+            location?.spec,
+            isSameDoc,
+          );
+        }
         scanCurrentTabMedia();
       },
     };
@@ -192,6 +264,7 @@ export default class MediaDownloader extends NoraComponentBase {
     scanCurrentTabMedia();
     return () => {
       gBrowser.tabContainer?.removeEventListener("TabSelect", onTabSelect);
+      gBrowser.tabContainer?.removeEventListener("TabClose", onTabClose);
       gBrowser.removeTabsProgressListener?.(progressListener);
     };
   }

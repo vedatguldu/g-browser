@@ -5,46 +5,78 @@
 
 import downloadIcon from "./icons/download.svg?inline";
 import i18next from "i18next";
-import { Show, createSignal } from "solid-js";
+import { createSignal, onCleanup, Show } from "solid-js";
 import { addI18nObserver } from "#i18n/config-browser-chrome.ts";
 import { detectedMediaItems, scanCurrentTabMedia } from "./index.ts";
 
+function readPrefBool(name: string, fallback = true): boolean {
+  try {
+    return Services.prefs.getBoolPref(name, fallback);
+  } catch {
+    return fallback;
+  }
+}
+
 export function MediaDownloaderPageActionButton() {
   const [baseTooltip, setBaseTooltip] = createSignal(
-    i18next.t("media-downloader-tooltip", {
-      defaultValue: "Medya ve Video İndirici",
+    i18next.t("media-downloader.tooltip", {
+      defaultValue: "Medya İndirici ve Stüdyo",
     }),
   );
+  const [foundSuffix, setFoundSuffix] = createSignal(
+    i18next.t("media-downloader.found-suffix", {
+      defaultValue: "medya bulundu",
+    }),
+  );
+  const [isEnabled, setIsEnabled] = createSignal(
+    readPrefBool("floorp.mediadownloader.enabled", true),
+  );
+  const [showBadge, setShowBadge] = createSignal(
+    readPrefBool("floorp.mediadownloader.notify.detected", true),
+  );
 
-  addI18nObserver(() => {
+  const disposeI18n = addI18nObserver(() => {
     setBaseTooltip(
-      i18next.t("media-downloader-tooltip", {
-        defaultValue: "Medya ve Video İndirici",
+      i18next.t("media-downloader.tooltip", {
+        defaultValue: "Medya İndirici ve Stüdyo",
+      }),
+    );
+    setFoundSuffix(
+      i18next.t("media-downloader.found-suffix", {
+        defaultValue: "medya bulundu",
       }),
     );
   });
+  if (typeof disposeI18n === "function") {
+    onCleanup(disposeI18n);
+  }
 
-  const isEnabled = () => {
-    try {
-      const Services = (globalThis as unknown as { Services?: { prefs?: { getBoolPref?: (p: string, d?: boolean) => boolean } } }).Services;
-      return Services?.prefs?.getBoolPref?.("floorp.mediadownloader.enabled", true) ?? true;
-    } catch {
-      return true;
-    }
+  const prefObserver = {
+    observe() {
+      setIsEnabled(readPrefBool("floorp.mediadownloader.enabled", true));
+      setShowBadge(
+        readPrefBool("floorp.mediadownloader.notify.detected", true),
+      );
+    },
   };
-
-  const showBadge = () => {
-    try {
-      const Services = (globalThis as unknown as { Services?: { prefs?: { getBoolPref?: (p: string, d?: boolean) => boolean } } }).Services;
-      return Services?.prefs?.getBoolPref?.("floorp.mediadownloader.notify.detected", true) ?? true;
-    } catch {
-      return true;
-    }
-  };
+  try {
+    Services.prefs.addObserver("floorp.mediadownloader.", prefObserver);
+    onCleanup(() => {
+      try {
+        Services.prefs.removeObserver("floorp.mediadownloader.", prefObserver);
+      } catch {
+        // Ignore shutdown teardown errors
+      }
+    });
+  } catch {
+    // Ignore when Services.prefs is unavailable
+  }
 
   const count = () => detectedMediaItems().length;
   const tooltipText = () =>
-    count() > 0 ? `${baseTooltip()} (${count()} medya bulundu)` : baseTooltip();
+    count() > 0
+      ? `${baseTooltip()} (${count()} ${foundSuffix()})`
+      : baseTooltip();
 
   const togglePanel = (e?: Event) => {
     e?.preventDefault();
@@ -59,8 +91,10 @@ export function MediaDownloaderPageActionButton() {
         scanCurrentTabMedia();
         panel.openPopup(anchor, "bottomright topright", 0, 0, false, false);
         setTimeout(() => {
-          const firstBtn = panel.querySelector(".media-btn-download, .media-btn-copy, [tabindex='0']") as HTMLElement | null;
-          firstBtn?.focus();
+          const firstInteractive = panel.querySelector(
+            "button:not([disabled]), input:not([disabled]), [tabindex='0']",
+          ) as HTMLElement | null;
+          firstInteractive?.focus();
         }, 80);
       }
     }

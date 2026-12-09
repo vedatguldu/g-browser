@@ -280,6 +280,26 @@ const JS_WINDOW_ACTORS: {
     safeForUntrustedWebProcess: true,
     allFrames: true,
   },
+  NRPageAssist: {
+    parent: {
+      esModuleURI: localPathToResourceURI(
+        "../actors/NRPageAssistParent.sys.mts",
+      ),
+    },
+    child: {
+      esModuleURI: localPathToResourceURI(
+        "../actors/NRPageAssistChild.sys.mts",
+      ),
+      events: {
+        DOMContentLoaded: {},
+        pageshow: {},
+      },
+    },
+    matches: ["http://*/*", "https://*/*"],
+    remoteTypes: WEB_REMOTE_TYPES,
+    safeForUntrustedWebProcess: true,
+    allFrames: true,
+  },
   NRPwaManager: {
     parent: {
       esModuleURI: localPathToResourceURI(

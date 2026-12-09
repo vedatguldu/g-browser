@@ -6,6 +6,7 @@
 import styles from "@/components/common/settings-sections.module.css";
 import { useTranslation } from "react-i18next";
 import { MediaDownloaderSettings } from "@/app/downloader/components/MediaDownloaderSettings.tsx";
+import { FFmpegStudioSettings } from "@/app/downloader/components/FFmpegStudioSettings.tsx";
 
 export default function Page() {
   const { t } = useTranslation();
@@ -26,6 +27,7 @@ export default function Page() {
 
       <div className={styles.sections}>
         <MediaDownloaderSettings />
+        <FFmpegStudioSettings />
       </div>
     </div>
   );

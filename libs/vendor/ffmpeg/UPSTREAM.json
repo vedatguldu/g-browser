@@ -1,0 +1,26 @@
+{
+  "packages": [
+    {
+      "name": "@ffmpeg/ffmpeg",
+      "version": "0.12.15",
+      "license": "MIT",
+      "repository": "https://github.com/ffmpegwasm/ffmpeg.wasm",
+      "tarball": "https://registry.npmjs.org/@ffmpeg/ffmpeg/-/ffmpeg-0.12.15.tgz",
+      "sha256": "c8a23365fb39b46d3d1d9baa2e74b522d00ce5d57e8b20471ad2665eaad38e3e"
+    },
+    {
+      "name": "@ffmpeg/util",
+      "version": "0.12.2",
+      "license": "MIT",
+      "repository": "https://github.com/ffmpegwasm/ffmpeg.wasm",
+      "tarball": "https://registry.npmjs.org/@ffmpeg/util/-/util-0.12.2.tgz",
+      "sha256": "1a37765f61421a6da0dc955a3b5a8872c6a0ce46928d50dfa99ce3a12a85ba1a"
+    }
+  ],
+  "onDemandCore": {
+    "name": "@ffmpeg/core",
+    "version": "0.12.10",
+    "coreJsSha256": "67a48f11645f85439f3fde4f2119042c16b374b910206b7a7a24f342e28dcae3",
+    "coreWasmSha256": "9f57947a5bd530d8f00c5b3f2cb2a3492faa7e5d823315342d6a8656d0a6b7b7"
+  }
+}

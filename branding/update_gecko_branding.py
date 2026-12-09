@@ -179,7 +179,14 @@ def apply_branding_to_directory(target_dir: Path):
     if p_app_constants.exists():
         ac_text = p_app_constants.read_text(encoding="utf-8")
         if "Floorp Daylight" in ac_text or '"Floorp"' in ac_text:
-            ac_text = ac_text.replace("Floorp Daylight", "G-Browser").replace('MOZ_APP_BASENAME: "Floorp"', 'MOZ_APP_BASENAME: "G-Browser"')
+            ac_text = (
+                ac_text.replace("Floorp Daylight", "G-Browser")
+                .replace('MOZ_APP_BASENAME: "Floorp"', 'MOZ_APP_BASENAME: "G-Browser"')
+                .replace(
+                    'MOZ_APP_DISPLAYNAME_DO_NOT_USE: "Floorp"',
+                    'MOZ_APP_DISPLAYNAME_DO_NOT_USE: "G-Browser"',
+                )
+            )
             p_app_constants.write_text(ac_text, encoding="utf-8")
 
     # 5. updater.ini
@@ -276,6 +283,9 @@ def apply_branding_to_directory(target_dir: Path):
             ("About Floorp", "About G-Browser"),
             ("Welcome to Floorp", "Welcome to G-Browser"),
             ("Floorp Notes", "G-Browser Notes"),
+            ("Floorp-specific", "G-Browser-specific"),
+            ("in Floorp", "in G-Browser"),
+            ("Floorp 内の", "G-Browser 内の"),
         ]
         for asset_file in devdir.rglob("*"):
             if asset_file.is_file() and asset_file.suffix in (".js", ".mjs", ".html", ".json"):
@@ -428,6 +438,9 @@ def sync_gecko_branding():
             ("About Floorp", "About G-Browser"),
             ("Welcome to Floorp", "Welcome to G-Browser"),
             ("Floorp Notes", "G-Browser Notes"),
+            ("Floorp-specific", "G-Browser-specific"),
+            ("in Floorp", "in G-Browser"),
+            ("Floorp 内の", "G-Browser 内の"),
         ]
         for asset_file in dist_noraneko.rglob("*"):
             if asset_file.is_file() and asset_file.suffix in (".js", ".mjs", ".html", ".json"):

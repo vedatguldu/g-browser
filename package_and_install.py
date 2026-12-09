@@ -67,6 +67,9 @@ for item in os.listdir(NORANEKO_DIR):
         shutil.copy2(src_item, dst_item)
         print(f"  Copied file: {item}")
 
+print("[1.2] Re-running Gecko & noraneko-devdir brand sanitization after asset sync...")
+subprocess.run([sys.executable, gecko_brand_script], cwd=PROJECT_ROOT, check=True)
+
 # Also copy manifest if needed
 src_manifest = os.path.join(DIST_DIR, "noraneko.manifest")
 if os.path.exists(src_manifest):

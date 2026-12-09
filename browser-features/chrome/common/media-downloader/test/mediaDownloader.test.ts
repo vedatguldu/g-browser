@@ -107,10 +107,18 @@ async function testHlsAes128Assembly(): Promise<void> {
     ["encrypt"],
   );
   const enc1 = new Uint8Array(
-    await crypto.subtle.encrypt({ name: "AES-CBC", iv }, cryptoKey, plainSeg1),
+    await crypto.subtle.encrypt(
+      { name: "AES-CBC", iv: iv as BufferSource },
+      cryptoKey,
+      plainSeg1 as BufferSource,
+    ),
   );
   const enc2 = new Uint8Array(
-    await crypto.subtle.encrypt({ name: "AES-CBC", iv }, cryptoKey, plainSeg2),
+    await crypto.subtle.encrypt(
+      { name: "AES-CBC", iv: iv as BufferSource },
+      cryptoKey,
+      plainSeg2 as BufferSource,
+    ),
   );
 
   const masterText = [

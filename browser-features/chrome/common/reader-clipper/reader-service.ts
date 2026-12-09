@@ -322,7 +322,7 @@ export function buildSandboxedReaderSrcDoc(
     article.published,
     `${article.readingMinutes} dk okuma (${article.wordCount} kelime)`,
   ]
-    .filter(Boolean)
+    .filter((part): part is string => typeof part === "string" && part.length > 0)
     .map(escapeHtmlText)
     .join(" · ");
 

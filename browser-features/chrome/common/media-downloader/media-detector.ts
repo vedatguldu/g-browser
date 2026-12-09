@@ -485,7 +485,7 @@ export function ingestDomMediaUrls(
       ? /\.mpd(\?|$)/i.test(raw)
         ? "DASH (MPD)"
         : "HLS (M3U8)"
-      : normalizeMimeFormat("", raw, type);
+      : normalizeMimeFormat("", raw, type === "audio" ? "audio" : "video");
 
     upsertMediaItem(browserId, {
       dedupeKey: buildMediaDedupeKey(raw),

@@ -167,7 +167,7 @@ async function computeSha256Hex(bytes: Uint8Array): Promise<string> {
     const hasher = Cc["@mozilla.org/security/hash;1"].createInstance(
       Ci.nsICryptoHash,
     );
-    hasher.init(Ci.nsICryptoHash.SHA256);
+    hasher.init(Ci.nsICryptoHash.SHA256 ?? 5);
     hasher.update(bytes, bytes.byteLength);
     const binary = hasher.finish(false);
     let hex = "";

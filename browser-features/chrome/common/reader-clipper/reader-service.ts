@@ -326,13 +326,7 @@ export function buildSandboxedReaderSrcDoc(
     .map(escapeHtmlText)
     .join(" · ");
 
-  return `<!DOCTYPE html>
-<html lang="tr">
-<head>
-<meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: http: data:; style-src 'unsafe-inline';">
-<title>${escapeHtmlText(article.title)}</title>
-<style>
+  const readerCss = `
   :root { color-scheme: ${style.theme === "dark" ? "dark" : "light"}; }
   body {
     margin: 0;
@@ -388,16 +382,26 @@ export function buildSandboxedReaderSrcDoc(
     padding: 8px 10px;
     text-align: left;
   }
-</style>
-</head>
-<body>
-  <main role="main">
-    <header>
-      <h1 class="reader-title">${escapeHtmlText(article.title)}</h1>
-      <div class="reader-meta">${byline}</div>
-    </header>
-    <article>${safeBody}</article>
-  </main>
-</body>
-</html>`;
+`;
+
+  return [
+    "<!DOCTYPE html>",
+    '<html lang="tr">',
+    "<head>",
+    '<meta charset="utf-8">',
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: http: data:; style-src 'unsafe-inline';">`,
+    `<title>${escapeHtmlText(article.title)}</title>`,
+    `<style>${readerCss}</style>`,
+    "</head>",
+    "<body>",
+    '  <main role="main">',
+    "    <header>",
+    `      <h1 class="reader-title">${escapeHtmlText(article.title)}</h1>`,
+    `      <div class="reader-meta">${byline}</div>`,
+    "    </header>",
+    `    <article>${safeBody}</article>`,
+    "  </main>",
+    "</body>",
+    "</html>",
+  ].join("\n");
 }

@@ -269,13 +269,13 @@ function testFFmpegVendorAndCommandBuilders(): void {
   assertEquals(parseTimestampSeconds("01:02:03.5"), 3723.5, "hh:mm:ss.ms parsed");
 
   assertEquals(
-    buildMp3Args("in.mp4", "out.mp3", 192),
-    ["-i", "in.mp4", "-vn", "-acodec", "libmp3lame", "-b:a", "192k", "out.mp3"],
+    JSON.stringify(buildMp3Args("in.mp4", "out.mp3", 192)),
+    JSON.stringify(["-i", "in.mp4", "-vn", "-acodec", "libmp3lame", "-b:a", "192k", "out.mp3"]),
     "MP3 args match official FFmpeg CLI",
   );
   assertEquals(
-    buildTrimArgs("in.mp4", "out.mp4", "00:10", "15", false),
-    ["-ss", "10", "-i", "in.mp4", "-t", "15", "-c", "copy", "out.mp4"],
+    JSON.stringify(buildTrimArgs("in.mp4", "out.mp4", "00:10", "15", false)),
+    JSON.stringify(["-ss", "10", "-i", "in.mp4", "-t", "15", "-c", "copy", "out.mp4"]),
     "Lossless trim args",
   );
   const gifArgs = buildGifArgs("in.mp4", "out.gif", "5", "4", 480, 12);

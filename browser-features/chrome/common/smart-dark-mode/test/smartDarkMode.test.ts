@@ -22,7 +22,11 @@ import {
 
 function testSiteExclusionRules(): void {
   const list = parseDisabledSitesList('["Example.com", "  bank.gov.tr ", "example.com"]');
-  assertEquals(list, ["example.com", "bank.gov.tr"], "Normalized & deduplicated");
+  assertEquals(
+    JSON.stringify(list),
+    JSON.stringify(["example.com", "bank.gov.tr"]),
+    "Normalized & deduplicated",
+  );
   assertEquals(isSiteExcluded("example.com", list), true, "Exact domain match");
   assertEquals(
     isSiteExcluded("sub.bank.gov.tr", list),

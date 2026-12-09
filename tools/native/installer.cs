@@ -20,8 +20,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("Vedat G\u00fcld\u00fc (G-Browser)")]
 [assembly: AssemblyProduct("G-Browser")]
 [assembly: AssemblyCopyright("Copyright \u00a9 2026 Vedat G\u00fcld\u00fc (G-Browser)")]
-[assembly: AssemblyVersion("12.22.0.0")]
-[assembly: AssemblyFileVersion("12.22.0.0")]
+[assembly: AssemblyVersion("12.22.1.0")]
+[assembly: AssemblyFileVersion("12.22.1.0")]
 
 public class InstallerLocale {
     public string Code;
@@ -1688,7 +1688,7 @@ static class Program {
                 using (var unKey = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\G-Browser")) {
                     if (unKey != null) {
                         unKey.SetValue("DisplayName", "G-Browser");
-                        unKey.SetValue("DisplayVersion", "12.22.0");
+                        unKey.SetValue("DisplayVersion", "12.22.1");
                         unKey.SetValue("Publisher", "Vedat G\u00fcld\u00fc (G-Browser)");
                         unKey.SetValue("InstallLocation", targetDir);
                         unKey.SetValue("DisplayIcon", exePath + ",0");

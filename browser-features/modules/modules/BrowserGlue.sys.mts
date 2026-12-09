@@ -601,3 +601,119 @@ const JS_WINDOW_ACTORS: {
 };
 
 ActorManagerParent.addJSWindowActors(JS_WINDOW_ACTORS);
+
+/**
+ * Ensures `branding/brand.ftl` always resolves to G-Browser across both the
+ * built-in "app" metasource and every active WebExtension langpack metasource
+ * (e.g. `langpack-tr@firefox.mozilla.org`), without modifying signed XPIs.
+ */
+function installGBrowserBrandL10nOverride(): void {
+  try {
+    const g = globalThis as unknown as {
+      L10nFileSource?: new (
+        name: string,
+        metasource: string,
+        locales: string[],
+        prePath: string,
+      ) => unknown;
+      L10nRegistry?: {
+        getInstance(): {
+          registerSources(sources: unknown[]): void;
+          removeSources(names: string[]): void;
+        };
+      };
+    };
+    const L10nFileSourceCtor = g.L10nFileSource;
+    const L10nRegistryObj = g.L10nRegistry;
+    if (!L10nFileSourceCtor || !L10nRegistryObj) {
+      return;
+    }
+
+    const BRAND_PRE_PATH = "resource://app/localization/gbrowser-brand/";
+
+    const registerForMetasource = (
+      metasource: string,
+      extraLocales: string[] = [],
+    ): void => {
+      try {
+        const registry = L10nRegistryObj.getInstance();
+        const available = Array.from(
+          (Services.locale?.availableLocales as Iterable<string> | undefined) ??
+            [],
+        );
+        const locales = Array.from(
+          new Set([...extraLocales, ...available, "tr", "en-US"]),
+        );
+        const sourceName = `gbrowser-brand-${metasource}`;
+        try {
+          registry.removeSources([sourceName]);
+        } catch {
+          // Source not yet registered; safe to proceed.
+        }
+        const source = new L10nFileSourceCtor(
+          sourceName,
+          metasource,
+          locales,
+          BRAND_PRE_PATH,
+        );
+        registry.registerSources([source]);
+      } catch (err) {
+        console.error(
+          `[gbrowser-brand] Failed to register brand L10n source for ${metasource}:`,
+          err,
+        );
+      }
+    };
+
+    registerForMetasource("app");
+
+    try {
+      const extMod = ChromeUtils.importESModule(
+        "resource://gre/modules/Extension.sys.mjs",
+      ) as { Langpack?: { activeLangpackIds?: Iterable<string> } };
+      if (extMod.Langpack?.activeLangpackIds) {
+        for (const langpackId of extMod.Langpack.activeLangpackIds) {
+          registerForMetasource(langpackId);
+        }
+      }
+    } catch (err) {
+      console.error("[gbrowser-brand] Could not inspect activeLangpackIds:", err);
+    }
+
+    const langpackObserver = {
+      observe(subject: unknown, topic: string): void {
+        if (topic !== "webextension-langpack-startup") {
+          return;
+        }
+        try {
+          const wrapped = (
+            subject as {
+              wrappedJSObject?: {
+                langpack?: {
+                  langpackId?: string;
+                  startupData?: { languages?: string[] };
+                };
+              };
+            } | null
+          )?.wrappedJSObject?.langpack;
+          if (wrapped?.langpackId) {
+            registerForMetasource(
+              wrapped.langpackId,
+              wrapped.startupData?.languages ?? [],
+            );
+          }
+        } catch (err) {
+          console.error(
+            "[gbrowser-brand] Failed to register langpack brand shadow:",
+            err,
+          );
+        }
+      },
+    };
+    Services.obs.addObserver(langpackObserver, "webextension-langpack-startup");
+  } catch (err) {
+    console.error("[gbrowser-brand] Brand L10n override init failed:", err);
+  }
+}
+
+installGBrowserBrandL10nOverride();

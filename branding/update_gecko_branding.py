@@ -163,12 +163,13 @@ def apply_branding_to_directory(target_dir: Path):
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(BRAND_DTD_CONTENT, encoding="utf-8")
 
-    # 4. brand.ftl (en-US & tr)
+    # 4. brand.ftl (en-US, tr, and locale-independent gbrowser-brand shadow source)
     for sub in [
         "browser/localization/en-US/branding/brand.ftl",
         "localization/en-US/branding/brand.ftl",
         "browser/localization/tr/branding/brand.ftl",
         "localization/tr/branding/brand.ftl",
+        "browser/localization/gbrowser-brand/branding/brand.ftl",
     ]:
         p = target_dir / sub
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -286,6 +287,7 @@ def apply_branding_to_directory(target_dir: Path):
             ("Floorp-specific", "G-Browser-specific"),
             ("in Floorp", "in G-Browser"),
             ("Floorp 内の", "G-Browser 内の"),
+            ("Add to Floorp", "Add to G-Browser"),
         ]
         for asset_file in devdir.rglob("*"):
             if asset_file.is_file() and asset_file.suffix in (".js", ".mjs", ".html", ".json"):
@@ -336,54 +338,10 @@ def sanitize_profile_langpacks_and_caches():
                 except Exception:
                     pass
 
-            # 2. Patch any langpack-*.xpi inside extensions/
-            ext_dir = profile_dir / "extensions"
-            if ext_dir.exists():
-                for xpi_path in ext_dir.glob("langpack-*.xpi"):
-                    try:
-                        tmp_xpi = xpi_path.with_suffix(".xpi.tmp")
-                        patched_any = False
-                        with zipfile.ZipFile(xpi_path, "r") as zin, zipfile.ZipFile(tmp_xpi, "w", zipfile.ZIP_DEFLATED) as zout:
-                            for item in zin.infolist():
-                                raw = zin.read(item.filename)
-                                fname = item.filename
-                                if fname.endswith("branding/brand.ftl"):
-                                    raw = BRAND_FTL_CONTENT.encode("utf-8")
-                                    patched_any = True
-                                elif fname.endswith("branding/brand.properties"):
-                                    raw = BRAND_PROPERTIES_CONTENT.encode("utf-8")
-                                    patched_any = True
-                                elif fname.endswith("branding/brand.dtd"):
-                                    raw = BRAND_DTD_CONTENT.encode("utf-8")
-                                    patched_any = True
-                                elif fname.endswith("browser/menubar.ftl"):
-                                    txt = raw.decode("utf-8", errors="ignore")
-                                    txt = txt.replace("{ -brand-shorter-name } hakkında", "G-Browser Hakkında")
-                                    txt = txt.replace("{ -brand-short-name } hakkında", "G-Browser Hakkında")
-                                    txt = txt.replace("About { -brand-shorter-name }", "About G-Browser")
-                                    txt = txt.replace("{ -brand-shorter-name }", "G-Browser")
-                                    txt = txt.replace("{ -brand-short-name }", "G-Browser")
-                                    txt = txt.replace("{ -brand-full-name }", "G-Browser")
-                                    raw = txt.encode("utf-8")
-                                    patched_any = True
-                                elif fname.endswith(".ftl") or fname.endswith(".properties") or fname.endswith(".dtd"):
-                                    txt = raw.decode("utf-8", errors="ignore")
-                                    if "Firefox" in txt or "Floorp" in txt or "Ablaze" in txt:
-                                        txt = (
-                                            txt.replace("Ablaze Floorp", "G-Browser")
-                                            .replace("Floorp", "G-Browser")
-                                            .replace("Mozilla Firefox", "G-Browser")
-                                        )
-                                        raw = txt.encode("utf-8")
-                                        patched_any = True
-                                zout.writestr(item, raw)
-                        if patched_any:
-                            shutil.move(str(tmp_xpi), str(xpi_path))
-                            print(f"  Sanitized langpack XPI: {xpi_path}")
-                        else:
-                            tmp_xpi.unlink(missing_ok=True)
-                    except Exception as e:
-                        print(f"  Warning: Could not patch {xpi_path}: {e}")
+            # Note: Do NOT modify signed Mozilla langpack-*.xpi archives on disk;
+            # breaking their signature causes Gecko to re-download them.
+            # G-Browser overrides branding/brand.ftl natively at runtime via
+            # L10nFileSource in BrowserGlue.sys.mts for every langpack metasource.
 
 
 def patch_portable_omni_ja():
@@ -441,6 +399,7 @@ def sync_gecko_branding():
             ("Floorp-specific", "G-Browser-specific"),
             ("in Floorp", "in G-Browser"),
             ("Floorp 内の", "G-Browser 内の"),
+            ("Add to Floorp", "Add to G-Browser"),
         ]
         for asset_file in dist_noraneko.rglob("*"):
             if asset_file.is_file() and asset_file.suffix in (".js", ".mjs", ".html", ".json"):

@@ -62,7 +62,7 @@ let translationCacheInitialized = false;
  * Default translations (English) used when i18n is not yet initialized
  */
 const DEFAULT_TRANSLATIONS: Record<string, string> = {
-  [CWS_I18N_KEYS.button.addToFloorp]: "Add to Floorp",
+  [CWS_I18N_KEYS.button.addToFloorp]: "Add to G-Browser",
   [CWS_I18N_KEYS.button.installing]: "Installing...",
   [CWS_I18N_KEYS.button.success]: "Added!",
   [CWS_I18N_KEYS.button.error]: "Error occurred",

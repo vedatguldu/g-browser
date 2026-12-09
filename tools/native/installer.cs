@@ -1245,14 +1245,8 @@ public static class ProfileCacheOptimizerService {
                     if (Directory.Exists(msLang)) Directory.Delete(msLang, true);
                 } catch {}
 
-                try {
-                    string extDir = Path.Combine(profDir, "extensions");
-                    if (Directory.Exists(extDir)) {
-                        foreach (string xpi in Directory.GetFiles(extDir, "langpack-*.xpi")) {
-                            SanitizeLangpackArchive(xpi);
-                        }
-                    }
-                } catch {}
+                // Note: Do NOT mutate signed langpack-*.xpi archives (breaks Mozilla signature);
+                // BrowserGlue.sys.mts overrides branding/brand.ftl natively via L10nRegistry.
             }
         }
     }

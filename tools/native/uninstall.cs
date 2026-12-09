@@ -12,8 +12,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("Vedat G\u00fcld\u00fc (G-Browser)")]
 [assembly: AssemblyProduct("G-Browser")]
 [assembly: AssemblyCopyright("Copyright \u00a9 2026 Vedat G\u00fcld\u00fc (G-Browser)")]
-[assembly: AssemblyVersion("12.21.7.0")]
-[assembly: AssemblyFileVersion("12.21.7.0")]
+[assembly: AssemblyVersion("12.22.0.0")]
+[assembly: AssemblyFileVersion("12.22.0.0")]
 
 public class UninstallerLocale {
     public string Code;

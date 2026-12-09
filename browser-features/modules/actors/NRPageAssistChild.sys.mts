@@ -6,9 +6,9 @@
 import {
   DARKREADER_UMD_SOURCE,
   type DarkReaderApi,
-} from "../../../../libs/vendor/darkreader/mod.ts";
-import { DEFUDDLE_UMD_SOURCE } from "../../../../libs/vendor/defuddle/umd-source.ts";
-import type { DefuddleResponse } from "../../../../libs/vendor/defuddle/mod.ts";
+} from "../../../libs/vendor/darkreader/mod.ts";
+import { DEFUDDLE_UMD_SOURCE } from "../../../libs/vendor/defuddle/umd-source.ts";
+import type { DefuddleResponse } from "../../../libs/vendor/defuddle/mod.ts";
 import type { DarkReaderSettingsSnapshot } from "./NRPageAssistParent.sys.mts";
 
 function isHostDisabledInChild(

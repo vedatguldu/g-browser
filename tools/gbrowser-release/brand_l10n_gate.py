@@ -248,8 +248,8 @@ def run_deterministic_fixes(root: Path) -> None:
         "}\n"
     )
     for rel in (
-        "browser-features/skin/lepton/css/leptonChrome.css",
-        "browser-features/skin/lepton/css/leptonContent.css",
+        "browser-features/skin/lepton/overlay/leptonChromeOverlay.css",
+        "browser-features/skin/lepton/overlay/leptonContentOverlay.css",
     ):
         css_path = root / rel
         if css_path.is_file():
